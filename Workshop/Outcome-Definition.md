@@ -43,3 +43,22 @@ Microsoft 365 Copilot と **WorkIQ** を活用します。
 ```text
 `Top3 タスク`の成果物が、情報やファイルである場合に、それを作成するための、それぞれのPromptを作成してください。作成したPromptは、MicrosoftやOpenAIやAnthropicの公式サイトの最新のモデルを対象にしたPromptのBest Practiceを使って、監査・レビューを厳密に行って、必要最小限のPromptを作成してください。
 ```
+
+# Step 5. 画面作成
+
+> Point: Step 4 で作成した Prompt の入力作業を、メールやチャット、会議などから情報を自動で抽出する画面に置き換える。
+
+> [!IMPORTANT]
+> 作成した画面を Microsoft 365 Copilot の中で実際に動かすには、**前提条件**があります。Copilot が出力するのは画面の設計やコードまでで、それを動かす環境は自分 (または管理者) で用意する必要があります。
+>
+> - 画面は **MCP アプリ** (MCP サーバーが提供する対話型 UI ウィジェット) として、**宣言型エージェント**に追加して使います。
+> - Copilot 拡張性オプションの要件を満たしていること。例えば、Microsoft 365 Copilot ライセンス (または Copilot Studio の従量課金) が必要で、管理者がカスタム アプリのサイドロード (アップロード) を許可している必要があります。
+> - UI ウィジェットを提供する**リモート MCP サーバー**を用意すること。運用時には OAuth 2.1 または Microsoft Entra シングル サインオン (SSO) による認証が必要です (開発時のみ認証なしで試せます)。
+> - 開発には Visual Studio Code と Microsoft 365 Agents Toolkit (バージョン 6.12.0 以降)、または Work IQ 開発ツール、さらに MCP インスペクターなどの確認ツールを使います。
+> - 組織のポリシーによっては使えない場合があります。事前に情報システム部門に確認してください。
+>
+> 詳細: [Microsoft 365 Copilot の MCP アプリ - 対話型 UI ウィジェットをビルドする | Microsoft Learn](https://learn.microsoft.com/ja-jp/plugins/plugin-mcp-apps)
+
+```text
+入力作業を減らしたいです。Microsoft 365 Copilotで`Prompt 1`を実行する前提で、コンテンツのピックアップなどを行って[送信]する画面を作成して、送信したら、Microsoft 365 Copilotに私がチャットのPostをするのと同じ効果を生むようにしてください。入力のコンポーネントは、テキストボックスに私が手動で入力するのではなく、それに関連した情報をメールやチャットや会議や、あるいは、Pluginなどで連携できるところから抽出して作成をしてください。
+```
