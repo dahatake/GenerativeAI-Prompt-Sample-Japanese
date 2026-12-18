@@ -39,13 +39,19 @@ Compare the tasks from step 1 with my department's and company's KPIs and OKRs. 
 ## Step 3 | Identify deliverables and inputs
 
 ```text
-For each task ID from Step 1, identify the actual deliverables, recipients, purposes, and the data sources and data fields used to create them. Summarize the findings in a table.
+For each task ID from Step 1, identify the actual deliverables and the data sources and fields used to create them. Cite the evidence and distinguish confirmed use from potential sources for next time.
+
+1. In Work IQ, look for relevant Teams meetings I attended before relying on email or documents. Start with my default calendar, evidence from Step 1, and meeting chats. Cross-check the subject with the date, attendees, engagement ID, or shared files. An invitation alone does not establish attendance.
+2. For each meeting, report which artifacts you could access: transcript, recording, recap or notes, chat, or shared files. If you can only confirm that an event or recording exists, mark its content as unverified. Distinguish access failure from no result. Extract decisions, next steps, owners, deadlines, figures, and conditions; keep proposals and opinions separate from agreements. Cite the meeting title and date, plus the source link and timestamp when available.
+3. Cross-check email and documents. Use meetings as evidence of what was said and how agreement was reached; check official records for formal approvals and final values. If sources disagree, cite both and explain which you use and why, or flag it for confirmation.
+
+Summarize the deliverable type, recipient role, next decision or action, and reusable inputs in tables. For each input, list whether it is required or optional, what changes between runs, the preferred source and its availability requirements (such as an accessible transcript), and fallbacks (such as a meeting recap, verified document, or manual entry). Keep specific names, values, and quotes out of input definitions.
 ```
 
 ### Voice version
 
 ```text
-For each task number from step 1, find the actual deliverables I made, who received them, and how they were used. Also list the data sources and data fields I used to make them.
+For each task number from step 1, find the actual deliverable and the data I used. Look first for relevant Teams meetings I attended. Match them by more than the title, using the date, engagement ID, or shared files. Tell me what you could access, such as a transcript, recording, recap, notes, or chat. Do not infer the contents from a calendar event or recording you could not open. Separate decisions from proposals and give the meeting title and date, plus a link and timestamp when available. Check email and documents too, and cite both sources if they disagree. List the deliverable type, the recipient's role, and what they do next. Separate sources I used from candidates for next time. For each input, tell me whether it is required, what changes each time, what source to use first and when it is usable, and where to look instead. Leave specific names and values out of the input definitions.
 ```
 
 ## Step 4 | Triage intermediate deliverables
