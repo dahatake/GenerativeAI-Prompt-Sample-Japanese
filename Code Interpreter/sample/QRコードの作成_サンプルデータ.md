@@ -5,7 +5,7 @@
 # 貼り付け用サンプル
 
 ```text
-以下のサイトのQRコードを作成して、表示してください。
+以下のURLをそのままエンコードしたQRコード画像を作成し、表示してください。サイトへのアクセスは不要です。
 
 サイト:
 https://events.hokushin-factory.example/factory-copilot-kickoff-2026
