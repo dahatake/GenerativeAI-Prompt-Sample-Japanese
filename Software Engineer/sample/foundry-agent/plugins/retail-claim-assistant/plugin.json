@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "retail-claim-assistant",
+  "displayName": "苦情対応アシスタント（さくらマート）",
+  "version": "1.0.0",
+  "description": "店舗に届いた苦情を、事業部門が定めた決定表（分類・返金決裁・エスカレーション）で判定し、規程に沿った返信文の下書きを作る。読み取り専用。返信の送信やデータの更新は行わない。",
+  "author": {
+    "name": "お客様相談室（事業部門）"
+  },
+  "license": "MIT",
+  "keywords": ["customer-service", "claim", "retail", "decision-table", "japanese"]
+}

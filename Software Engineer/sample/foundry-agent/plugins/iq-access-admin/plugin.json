@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "iq-access-admin",
+  "displayName": "IQ アクセス権設定（管理者向け）",
+  "version": "1.0.0",
+  "description": "苦情対応エージェントが Foundry IQ・Work IQ・Fabric IQ を使うためのアクセス権を、GitHub Copilot との会話で最小権限に設定・確認する。強いロールの付与、削除、テナント全体の同意はフックで止める。",
+  "author": {
+    "name": "情報システム部（ソフトウェアエンジニア）"
+  },
+  "license": "MIT",
+  "keywords": ["azure", "rbac", "foundry", "microsoft-iq", "least-privilege"]
+}

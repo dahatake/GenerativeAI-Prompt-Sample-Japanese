@@ -12,6 +12,7 @@
 | --- | --- |
 | [ITService (IT Pro)](./ITService%20%28IT%20Pro%29/) | ITサービスやITプロフェッショナル向けのPromptと、そのサンプルデータをまとめています。 |
 | [sample](./sample/) | この階層にある各Promptを試すためのサンプルデータです。 |
+| [sample/foundry-agent](./sample/foundry-agent/) | [Agent.md](./Agent.md) で使う Agent Plugin、決定表、サンプルデータ（約1,000件）、評価・構築用スクリプトです。 |
 | [プロトタイプ](./プロトタイプ/) | Webアプリのプロトタイプ開発に関するPromptや画面・データの資料です。 |
 | [VibeCoding](./VibeCoding/) | アプリを段階的に開発しながら学ぶ、Vibe Codingのハンズオン教材です。 |
 | [RequirementsDefinition](./RequirementsDefinition/) | 業種別の要求定義書のサンプルです。下記「要求定義書を基軸にしたVibe Coding」で作る`docs\requirements-definition.md`の完成イメージとして参照できます。 |
@@ -25,6 +26,7 @@
 
 | ファイル | 概要 |
 | --- | --- |
+| [Agent.md](./Agent.md) | 事業部門が決定表で「判断のルール」を持つ AI エージェントを Microsoft Foundry に作り、Microsoft 365 Copilot から呼び出すチュートリアルです（Agent Plugins 形式、Foundry IQ・Work IQ・Fabric IQ、評価付き）。 |
 | [Linux として動作.md](./Linux%20として動作.md) | Linuxターミナルの入出力を模擬するPromptです。 |
 | [SQL文作成.md](./SQL文作成.md) | 質問内容に応じたSQL Server向けSQL文を作成するPromptです。 |
 | [アーキテクチャレビュー.md](./アーキテクチャレビュー.md) | Microsoft Learn Docsを参照しながらアプリケーション構成をレビューするPromptです。 |
