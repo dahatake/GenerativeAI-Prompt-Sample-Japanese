@@ -226,6 +226,49 @@ foundry-agent/
 > [!IMPORTANT]
 > Copilot CLI は、**信頼したフォルダーでしかプラグインのフックを実行しません**。初めて起動したときに表示される「このフォルダーを信頼しますか」で信頼してください。信頼しないと、個人情報の入力を止めるフックなどが動かないまま会話が進みます。
 
+#### Azure MCP Server を VS Code から使う場合
+
+このチュートリアルの手順で Azure MCP Server を使う場合は、チュートリアル当日ではなく、事前に次の準備を済ませてください。特に組織の承認、アカウントの発行、Azure サブスクリプションやロールの付与には時間がかかることがあります。必要な期間は組織によって異なるため、早めに情報システム部へ相談してください。
+
+1. **利用するアカウントと Azure サブスクリプションを確認する**：GitHub Copilot を利用できる VS Code のアカウントと、作業対象の Azure テナント・サブスクリプションを確認します。組織のアカウントやサブスクリプションがまだない場合は、発行・利用申請を早めに行います。
+2. **拡張機能の利用許可を確認する**：VS Code、GitHub Copilot 拡張機能、[Azure MCP Server 拡張機能](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azure-mcp-server)をインストールします。組織で Marketplace の利用や MCP サーバーの接続に承認が必要な場合は、事前に申請します。[GitHub Copilot for Azure](https://learn.microsoft.com/ja-jp/azure/developer/github-copilot-azure/get-started)も利用する場合は、別途その導入条件を確認します。
+3. **サインイン方法を確認する**：Azure MCP Server は Azure CLI などのローカル開発ツールの認証情報を利用できます。Azure CLI を使う場合は `az login` でサインインし、`az account show` でアカウント、テナント、サブスクリプションが正しいことを確認します。組織の条件付きアクセスやデバイス認証の設定によって追加の手続きが必要な場合があるため、許可された認証方法を管理者に確認してください。デバイスコード認証が必要な場合も、組織で許可された方法・手順に従います。
+4. **必要な Azure 権限を確認する**：実行する操作と対象リソースに応じた最小限のロールが必要です。リソースの閲覧と作成では必要な権限が異なり、ロール割り当てを変更する操作には別の権限が必要です。チュートリアルで行う作業を管理者に伝え、適切なスコープとロールを事前に確認してください。Azure MCP Server の接続許可は Azure リソースのアクセス権を付与するものではありません。また、Copilot が操作ごとに表示する実行確認も、Azure のロール割り当てとは別です。
+5. **接続を事前確認する**：VS Code の GitHub Copilot でエージェント モードを開き、Azure MCP Server のツールが表示されることを確認します。許可されたテスト操作（例：リソース グループの一覧表示）を実行し、正しいアカウントとサブスクリプションを参照していることを確認します。
+
+インストール方法、認証、ツール実行時の確認方法は、Microsoft Learn の[「Visual Studio Code で Azure MCP サーバーの使用を開始する」](https://learn.microsoft.com/ja-jp/azure/developer/azure-mcp-server/get-started/tools/visual-studio-code?tabs=one-click)を参照してください。認証方式や組織の承認要件は変更されることがあるため、実施時点の公式手順と管理者の案内を優先してください。
+
+#### Microsoft IQ を使う場合の事前準備
+
+以下は、このチュートリアルで各 IQ を使う場合だけ必要です。どのデータをどのサービスへ渡すか、データの保存・処理場所が組織の規程に合うかを、データ所有者と情報システム部で先に確認してください。特にテナント管理者の同意、ライセンスや課金の設定、サブスクリプションの発行は、チュートリアル当日に完了しない場合があります。利用する IQ を決めたら早めに申請してください。
+
+**Foundry IQ（共有ナレッジ）**
+
+- Azure サブスクリプション、Microsoft Foundry プロジェクトとモデル デプロイ、および Foundry IQ（Azure AI Search）のサービスとナレッジベースを用意します。このチュートリアルでは 6.2 と 6.4 で作成します。
+- 作成担当者の Foundry / Azure AI Search の権限と、エージェントのマネージド ID に付与する読み取り権限を事前に確認します。必要なロールは作成・データ取り込み・実行時で異なるため、具体的な割り当ては 6.3 の最小権限表に従います。パブリック ネットワークを無効にする場合は、エージェントから接続できるネットワーク経路も準備します。
+- 参照：[Foundry IQ の概要](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-foundry-iq)、[Foundry IQ をエージェントに接続する](https://learn.microsoft.com/azure/foundry/agents/how-to/foundry-iq-connect)、[Azure AI Search の RBAC 接続](https://learn.microsoft.com/azure/search/search-get-started-rbac)。
+
+**Fabric IQ（Fabric / Power BI の分析データ）**
+
+- 利用する Fabric の項目（Power BI セマンティック モデル、Fabric データ エージェントなど）と、必要な Fabric / Power BI / Foundry のライセンス・容量を確認します。利用者本人が対象データを参照できる必要があります。必要な条件は接続する項目の種類やテナント設定で異なります。
+- Foundry と Fabric に同じ Microsoft Entra アカウントでサインインできることを確認します。接続を作る担当者には Foundry Project Manager、開発者・実行時 ID などにはプロジェクト スコープの Foundry User が必要です。Fabric の既存のアクセス制御（行レベル・オブジェクト レベル セキュリティ）は引き続き適用されます。
+- Fabric IQ の接続ではデータが Azure のコンプライアンス境界外で処理される場合があります。利用前にデータフロー、処理場所、組織のデータ取り扱い規程を確認してください。Fabric IQ の機能はプレビューを含むため、実施時点の提供状況も確認します。
+- 参照：[Foundry で Fabric IQ を使う（セマンティック モデル）](https://learn.microsoft.com/fabric/iq/connectors/foundry-fabric-iq)、[Foundry エージェントを Fabric IQ に接続する](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/fabric-iq)。
+
+**Work IQ（Microsoft 365 の業務データ）**
+
+- **このチュートリアルの GitHub Copilot 用 MCP サーバー**（`@microsoft/workiq`）を使う場合は、Node.js/npm、Copilot Studio で設定した Azure サブスクリプション・リソース グループ付きの従量課金プラン、そのプランを割り当てる利用者が必要です。また、Microsoft Entra 管理者による Work IQ アプリへの管理者同意が必要です。初回利用時は Work IQ の使用許諾にも同意します。プランの設定・利用者への割り当て・管理者同意は、早めに情報システム部へ依頼してください。
+- **Foundry エージェントから Work IQ MCP を使う場合**は別の接続設定が必要です。Foundry Project Manager / Foundry User のロール、委任認証への同意を準備してください。Work IQ API は Copilot Credits の従量課金、コネクタ連携ツールは呼び出す利用者ごとのライセンス要件を確認します。API / MCP ではアプリケーション専用認証は使えず、呼び出しユーザー本人の権限で動作します。
+- いずれの経路でも、対象となるメール・会議・ファイルの範囲、課金上限、組織のデータ取り扱い規程を事前に確認してください。
+- 参照：[Microsoft Work IQ CLI / MCP の前提条件と初回利用](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/cli)、[Work IQ MCP 接続を Foundry に設定する](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/mcp/quickstart/foundry)、[Foundry の Work IQ 接続要件と制限](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/work-iq)。
+
+**Web IQ（公開 Web の検索）**
+
+- Web IQ リソースの作成には、有償の Azure サブスクリプションが必要です。無料クレジットは利用できません。サブスクリプションで Web IQ が有効か、利用申請や規約への同意が必要かを管理者に確認します。
+- Azure Portal でリソースを作成した後、Web IQ Developer Portal に同じテナント・サブスクリプションのアカウントでサインインし、リソースを接続して AppID を発行します。チュートリアルで API キーを使う場合は、`webiq.py set-key` で安全に設定し、キーをチャットやソース管理へ貼り付けないでください。本番利用では組織の認証・シークレット管理方針に従います。
+- Web IQ に送信してよい情報・検索先・費用をデータ所有者と確認します。このチュートリアルでは社外に送る検索語を商品一般名に限定し、苦情本文や個人情報は送信しません。
+- 参照：[Azure Portal から Web IQ をデプロイする](https://learn.microsoft.com/web-iq/get-started/deploy-azure-portal)、[Web IQ の認証](https://learn.microsoft.com/web-iq/get-started/authentication)、[Web IQ の概要](https://learn.microsoft.com/web-iq/overview)。
+
 ### 6.1. まず手元で動かす（Azure なし・費用なし）
 
 **事業部門がやること**：決定表を読み、正解データの数件を自分の目で見て「この判定で正しい」と言えるか確かめます。
@@ -461,9 +504,9 @@ rg-claim-agent-<<xxxxx>> のリソースグループを削除してください�
 | IQ | 読むデータ | 誰の権限で読むか | 必要なロール・ライセンス | このチュートリアル |
 |---|---|---|---|---|
 | **Foundry IQ**（[概要](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-foundry-iq)） | 規程・過去事例など、組織で共有する知識 | **エージェント**（プロジェクトのマネージド ID） | Search Index Data Reader（読み取りのみ） | 実際に構築して評価 |
-| **Work IQ**（[手順](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/work-iq)） | 担当者本人のメール・会議・チャット・ファイル | **利用者本人**（委任アクセス）。エージェントに全員のメールを読む権限は付けない | Microsoft 365 のアカウントと Copilot ライセンス（または従量課金）。テナント管理者の同意が1回必要 | 権限設定プラグインに MCP サーバーの設定と、管理者への依頼文を同梱 |
-| **Fabric IQ**（[手順](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/fabric-iq)） | 売上・在庫・会員などの分析データ | 利用者本人（Fabric の権限がそのまま効く） | 接続を作る人に Foundry Project Manager、使う人に Foundry User。Fabric 容量（F SKU） | 予算（月1万円）を超えるため、既存の Fabric 環境がある場合のみ |
-| **Web IQ**（[概要](https://learn.microsoft.com/web-iq/overview)） | 公開 Web（このチュートリアルでは公的機関のリコール・注意喚起だけ） | Web IQ のアプリ ID（API キー、本番は Entra ID のアプリ登録）。社内データの権限は使わない。代わりに **送る内容** をデータ契約で決める | Web IQ リソース（`Microsoft.WebIQ/accounts`）と Developer Portal でのキー発行。有償のサブスクリプション | 安全に関わる苦情（R01）だけで使用。リソース作成を実際に確認（6.3） |
+| **Work IQ**（[GitHub Copilot 用 MCP](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/cli)） | 担当者本人のメール・会議・チャット・ファイル | **利用者本人**（委任アクセス）。エージェントに全員のメールを読む権限は付けない | Copilot Studio の従量課金プランと利用者への割り当て、テナント管理者の同意。Foundry 接続時は別途 Foundry User / Project Manager、Copilot Credits またはコネクタのライセンス要件を確認 | 権限設定プラグインに MCP サーバーの設定と、管理者への依頼文を同梱 |
+| **Fabric IQ**（[手順](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/fabric-iq)） | 売上・在庫・会員などの分析データ | 利用者本人（Fabric / Power BI の権限がそのまま効く） | 接続を作る人に Foundry Project Manager、開発者・実行時 ID に Foundry User。接続対象に応じた Fabric / Power BI のライセンス・容量 | 予算（月1万円）を超えるため、既存の Fabric 環境がある場合のみ |
+| **Web IQ**（[概要](https://learn.microsoft.com/web-iq/overview)） | 公開 Web（このチュートリアルでは公的機関のリコール・注意喚起だけ） | Web IQ のアプリ ID（API キー、本番は Entra ID のアプリ登録）。社内データの権限は使わない。代わりに **送る内容** をデータ契約で決める | Web IQ リソース（`Microsoft.WebIQ/accounts`）と Developer Portal での接続。有償の Azure サブスクリプション（無料クレジット不可） | 安全に関わる苦情（R01）だけで使用。リソース作成を実際に確認（6.3） |
 
 Work IQ のテナント管理者の同意は、AI に実行させてはいけない操作です。権限設定プラグインの [iq-access-setup スキル](./sample/foundry-agent/plugins/iq-access-admin/skills/iq-access-setup/SKILL.md) に、管理者へ渡す依頼文のひな形があります。「Work IQ を使えるようにして」と頼むと、Copilot はこの依頼文を作って渡してくれます。
 
@@ -589,7 +632,8 @@ sample/foundry-agent を手本にして、<<業務名>> のエージェントを
 
 - [Agent Plugins（仕様）](https://agent-plugins.org/) / [Agent Skills（仕様）](https://agentskills.io/)
 - [Foundry IQ とは](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-foundry-iq) / [Foundry IQ をエージェントに接続する](https://learn.microsoft.com/azure/foundry/agents/how-to/foundry-iq-connect) / [ナレッジベースの取得（retrieve・MCP）](https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-retrieve)
-- [Work IQ でエージェントを Microsoft 365 につなぐ](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/work-iq) / [Fabric IQ でエージェントを Microsoft Fabric につなぐ](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/fabric-iq)
-- [Microsoft Web IQ の概要](https://learn.microsoft.com/web-iq/overview) / [Web Search REST API](https://learn.microsoft.com/web-iq/reference/web-search) / [認証（API キー・Entra ID）](https://learn.microsoft.com/web-iq/get-started/authentication) / [スコープで検索先を絞る](https://learn.microsoft.com/web-iq/guides/create-scopes)
+- [Work IQ CLI / MCP の前提条件](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/cli) / [Work IQ MCP を Foundry に接続する](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/mcp/quickstart/foundry) / [Foundry の Work IQ 接続要件](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/work-iq)
+- [Fabric IQ を Foundry で使う（セマンティック モデル）](https://learn.microsoft.com/fabric/iq/connectors/foundry-fabric-iq) / [Fabric IQ でエージェントを Microsoft Fabric につなぐ](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/fabric-iq)
+- [Microsoft Web IQ の概要](https://learn.microsoft.com/web-iq/overview) / [Azure Portal から Web IQ をデプロイ](https://learn.microsoft.com/web-iq/get-started/deploy-azure-portal) / [Web Search REST API](https://learn.microsoft.com/web-iq/reference/web-search) / [認証（API キー・Entra ID）](https://learn.microsoft.com/web-iq/get-started/authentication) / [スコープで検索先を絞る](https://learn.microsoft.com/web-iq/guides/create-scopes)
 - [エージェントを Microsoft 365 Copilot と Teams に公開する](https://learn.microsoft.com/azure/foundry/agents/how-to/publish-copilot)
 - [Microsoft-Decision-1.1 を使う](https://learn.microsoft.com/azure/foundry/foundry-models/how-to/use-foundry-models-microsoft-decision)
