@@ -98,8 +98,8 @@ Step 2 の結果が悪ければ、Step 3 に進みません。**「エージェ�
 | --- | --- |
 | 1人が、入力を差し替えて報告書などの成果物を作る | 業務の棚卸しのルート1（プロンプト）のまま |
 | 入力画面、承認、進捗管理など、業務の流れそのものを支える | 業務の棚卸しのルート2（アプリ）のまま。判断の部分だけをエージェントにして、アプリから呼ぶこともできる |
-| 台帳の項目だけで結論が決まる | AI を使わない集計表やアプリ |
 | 台帳の照合とメールやメモの読み取りを組み合わせ、同じ規則で判断を繰り返す。そのうえで、人がプロンプトを送るのを待たずに動かしたい、または複数の人やアプリから同じ判断を呼び出したい | **エージェント**（このチュートリアル） |
+| 台帳の項目だけで結論が決まる | AI を使わない集計表やアプリ |
 
 **呼び出し方の選び方：** 棚卸しの Step 1 の「発生タイミング」と、Step 6 の入力方法から、エージェントを動かすきっかけを決めます。どのきっかけでも、エージェントの中身（スキル、台帳サーバー、決定表）は同じです。変わるのは、**誰の権限で呼ぶか**と、**結果をどこに返し、迷ったときに誰へ回すか**です。
 
@@ -119,7 +119,7 @@ Step 2 の結果が悪ければ、Step 3 に進みません。**「エージェ�
 呼び出したい場面：{{人が Copilot で頼む／社内アプリ・顧客向けアプリから呼ぶ／定刻／ファイルの作成などの出来事。分からなければ「未定」}}
 </input>
 
-- 判断：この業務で繰り返している判断を「誰が・何を見て・何を決めるか」の一文にしてください。プロンプトのまま、アプリのまま、AI を使わない集計表、エージェントを比べ、推奨と理由を書いてください。Step 10 の引き継ぎ資料があれば、その工程と担い手の表と検算の結果を使い、比べ直さずに一文と不一致の事例だけを確かめてください。エージェントでなくてよければ、ここで止めてください。
+- 判断：この業務で繰り返している判断を「誰が・何を見て・何を決めるか」の一文にしてください。プロンプトのまま、アプリのまま、エージェント、AI を使わない集計表を比べ、推奨と理由を書いてください。Step 10 の引き継ぎ資料があれば、その工程と担い手の表と検算の結果を使い、比べ直さずに一文と不一致の事例だけを確かめてください。エージェントでなくてよければ、ここで止めてください。
 - 引き継ぐ項目：棚卸しの各結果を、Step 1 の入力（対象の判断、困っていること、参照してよい資料）と、Step 2 の台帳・文章から読む事実・決定表の候補に対応付けた表にしてください。再利用プロンプトの確認基準と2例は、正解表の観点の候補として残してください。
 - 呼び出し方：発生タイミングと入力方法から、きっかけ（人が Copilot で頼む／アプリ／定刻／出来事）ごとに、呼び出す人やシステム、誰の権限で読むか、入力（案件番号など）、結果の届け先、人に回す先と期限、1日の件数を表にしてください。顧客など社外の人が使う場合は、社外の人に見せてよい項目と、見せる前に人が確かめる項目を分けてください。
 - 根拠：出典のある事実、仮説、未確認を区別してください。未確認は、誰に何を確かめるかを書いてください。
@@ -268,7 +268,7 @@ erDiagram
   }
 ```
 
-正本のシステム、照合に使う番号、項目の意味、機密度、本番での読み取りの経路は、各カードの `card.json` の `stores` に書いてあります。**これがデータ契約です。**
+正本のシステム、照合に使う番号、項目の意味、機密度、本番での読み取りの経路は、各カードの `card.json` の `stores` に書いてあります。**これがデータ契約です。**置き場所と項目の一覧は、[サンプルデータのデータカタログ](#サンプルデータのデータカタログ)にまとめてあります。
 
 ### 決定表の例（I 卸売業、小売業）
 
@@ -780,6 +780,445 @@ harness は、作業の手順を自分で組み立てる複雑な仕事に向き
 | Fabric IQ（使う場合） | 容量を動かしている時間（F2 で1時間 約67円） | 1か月動かし続けると約49,000円で、予算を超える |
 
 無料枠には上限があります。Foundry IQ の無料枠はサブスクリプションに1つで、ナレッジベースのもとになる索引は3つまでです。App Service F1 は1日に使える計算時間が限られ、止まっていた後の最初の応答は遅くなります。本番では有償のプランを見積もり、[予算アラート](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets)を設定してください。
+
+### サンプルデータのデータカタログ
+
+20業種のサンプルデータの一覧です。各カードの `card.json` の `stores`（データ契約）と、実際のファイルの件数から作っています。確認用の環境では、Azure と Microsoft 365 の次の場所に置き、件数がファイルと一致することを確かめています。
+
+#### データの種類ごとの置き場所
+
+| データ | 元のファイル | 種類 | 件数（20業種の合計） | Azure の置き場所 | Microsoft 365 の置き場所 | 本番の正本の例 | 本番で読む IQ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 案件と台帳 | `cards/<カード>/*.csv` | 構造化 | 66表・28,164件（案件 20,000件を含む） | Azure SQL Database `industrydata` のスキーマ `card_a`〜`card_t`（表と項目に説明付き）、Blob の `ledgers/` | — | 業務システム・台帳 | Fabric IQ |
+| メール | `messages.jsonl`（`channel` = メール） | 非構造化 | 1,730通 | Blob の `messages/` | Outlook のフォルダー `業種サンプル/<カード>` | Exchange Online | Work IQ |
+| チャット | 同（チャット） | 非構造化 | 1,756通 | 同上 | Teams のチーム「業種エージェント サンプル」のカードごとのチャネル。案件ごとに1つのスレッド | Teams | Work IQ |
+| 電話メモ | 同（電話メモ） | 非構造化 | 1,614通 | 同上 | 予定表の15分の予定「電話：<案件>（<役割>）」。会議・通話の記録として扱う | 予定表・通話の記録 | Work IQ |
+| 現場メモ | 同（現場メモ） | 非構造化 | 1,704通 | 同上 | チームのサイトの SharePoint リスト `現場メモ` | SharePoint・現場アプリ | Work IQ |
+| 規程（確認ルール） | `cards/<カード>/rules.md` | 非構造化 | 20文書・158条 | Azure AI Search の索引 `industry-rules`（条ごと 158件＋各文書の前文 20件＝178件）、Blob の `rules/` | チームのサイトのライブラリ `規程集` に Word で20件 | SharePoint の規程サイト | Foundry IQ |
+| データ契約 | `cards/<カード>/card.json` | 設定 | 20件・106データ | Blob の `contracts/` | — | GitHub（変更は Pull Request で承認） | — |
+| 正解表 | `eval/<カード>.jsonl` | 評価用 | 20件・800件 | Blob の `eval/`（エージェントには接続しない） | 置かない | — | **使わない** |
+
+- **正解表はエージェントに渡しません。** 答えを読めるエージェントは、評価で必ず満点になり、評価の意味がなくなります。Foundry IQ の索引にも、Work IQ が読む場所にも置かないでください。
+- メール・チャット・電話メモ・現場メモは、`messages.jsonl` の1行が1件です。`case_id` で案件と結び付き、`sent_at`（2025年2月〜2026年4月）は各サービスの受信日時・投稿日時にそのまま使っています。
+- 送信者は `from_role`（取引先・利用者／現場の担当者／事務の担当者）だけで、実在の人は出てきません。メールの差出人は役割ごとの架空のアドレス（`sample.example.com`）です。Teams では投稿者が取り込んだ人になるため、本文の先頭に【役割】を付けています。
+- サンプルには会議の記録がありません。電話メモを予定表の予定として置き、Work IQ が「いつ、誰と、何を話したか」を探せるようにしています。
+- 個人情報を含みうるデータ（M・N・O・P・S の台帳と、全業種の文章）は、すべて架空です。P の要配慮個人情報と O の名簿・回答は仮名化した形にしてあります。本番のデータに置き換えるときは、機密区分の列を見て、読める人とエージェントの権限を決めてください。
+
+#### 業種ごとの明細
+
+「案件との結び付き」は、案件の表のどの項目で、その台帳を引くかです。台帳を引けないこと（旧番号、二重登録など）自体が、決定表の条件になっている場合があります。
+
+<details>
+<summary><b>A 農業、林業</b>：現地確認の結果と台帳の区画を照合する</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 現地確認の結果 | `field_checks.csv` | SQL `card_a.field_checks` | 1,000件 | 構造化 | check_id | （案件の本体） | Fabric IQ | 社内 | 現地確認アプリ |
+| 台帳の区画 | `parcels.csv` | SQL `card_a.parcels` | 120件 | 構造化 | parcel_id | field_checks.parcel_ref = parcel_id | Fabric IQ | 社内 | 農地台帳・林地台帳（自治体） |
+| 区画IDの旧新対応 | `parcel_alias.csv` | SQL `card_a.parcel_alias` | 30件 | 構造化 | old_id | field_checks.parcel_ref = old_id | Fabric IQ | 社内 | 農地台帳の異動履歴 |
+| 現地からのメモ・所有者との連絡 | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 342通（チャット 72・メール 83・現場メモ 97・電話メモ 90） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 7条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **現地確認の結果**（`field_checks.csv`）：`check_id` 確認番号、`parcel_ref` 記録された区画ID、`checked_on` 確認日、`photo_lat` 写真の緯度(JGD2011)、`photo_lon` 写真の経度(JGD2011)、`area_a` 現地で測った面積(アール)、`inspector` 確認者コード、`synced_at` 同期日時、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **台帳の区画**（`parcels.csv`）：`parcel_id` 区画ID、`address` 所在、`land_type` 地目、`area_a` 台帳の面積(アール)、`lat` 代表点の緯度(JGD2011)、`lon` 代表点の経度(JGD2011)
+- **区画IDの旧新対応**（`parcel_alias.csv`）：`old_id` 旧区画ID、`new_id` 新区画ID、`reason` 理由（分筆・合筆）、`changed_on` 変更日
+- **現地からのメモ・所有者との連絡**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>B 漁業</b>：市場の水揚げ記録を漁獲報告に再利用する</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 水揚げ伝票 | `landing_slips.csv` | SQL `card_b.landing_slips` | 1,000件 | 構造化 | slip_id | （案件の本体） | Fabric IQ | 社内 | 市場の販売システム |
+| 漁船の台帳 | `vessels.csv` | SQL `card_b.vessels` | 60件 | 構造化 | vessel_id | vessel_id | Fabric IQ | 社内 | 漁協の組合員台帳 |
+| 魚種コードの対応表 | `species.csv` | SQL `card_b.species` | 18件 | 構造化 | species_name | species_name | Fabric IQ | 社内 | 漁協の共通マスタ（版管理） |
+| 漁獲報告の下書き | `catch_reports.csv` | SQL `card_b.catch_reports` | 936件 | 構造化 | slip_id | slip_id | Fabric IQ | 社内 | 漁協の報告システム |
+| 市場・船からの電話メモとメール | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 340通（チャット 83・メール 92・現場メモ 85・電話メモ 80） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **水揚げ伝票**（`landing_slips.csv`）：`slip_id` 伝票番号、`market_code` 市場コード、`landed_on` 水揚げ日、`vessel_id` 漁船ID、`species_name` 伝票の魚種名、`unit` 単位(kg/箱/尾)、`quantity` 数量、`kg` 換算した重量(kg)、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **漁船の台帳**（`vessels.csv`）：`vessel_id` 漁船ID、`vessel_name` 船名、`port` 所属港、`permit_until` 許可の期限
+- **魚種コードの対応表**（`species.csv`）：`species_name` 魚種名（表記ゆれを含む）、`species_code` 報告用コード、`kg_per_box` 1箱の標準重量(kg)
+- **漁獲報告の下書き**（`catch_reports.csv`）：`slip_id` 伝票番号、`species_code` 報告用コード、`kg` 報告重量(kg)
+- **市場・船からの電話メモとメール**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>C 鉱業、採石業、砂利採取業</b>：巡視の写真・測量と点検記録を結び付ける</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 巡視写真のメタデータ | `photos.csv` | SQL `card_c.photos` | 1,000件 | 構造化 | photo_id | （案件の本体） | Fabric IQ | 社内 | 写真の共有フォルダー |
+| 施設の台帳 | `facilities.csv` | SQL `card_c.facilities` | 20件 | 構造化 | facility_id | photos.facility_ref = facility_id | Fabric IQ | 社内 | 保安規程に基づく施設台帳 |
+| 点検記録 | `inspections.csv` | SQL `card_c.inspections` | 240件 | 構造化 | facility_id, round_no | photos.facility_ref = facility_id, round_no | Fabric IQ | 社内 | 点検記録システム |
+| 巡視メモ・無線の書き起こし | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 332通（チャット 92・メール 78・現場メモ 70・電話メモ 92） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **巡視写真のメタデータ**（`photos.csv`）：`photo_id` 写真番号、`facility_ref` 記録された施設ID、`round_no` 点検回、`taken_on` 撮影日、`lat` 緯度、`lon` 経度、`taken_by` 撮影者コード、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **施設の台帳**（`facilities.csv`）：`facility_id` 施設ID、`facility_name` 施設名、`facility_type` 種別、`lat` 緯度、`lon` 経度
+- **点検記録**（`inspections.csv`）：`facility_id` 施設ID、`round_no` 点検回、`done_on` 点検日、`inspector` 点検者コード
+- **巡視メモ・無線の書き起こし**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>D 建設業</b>：工区ごとに正しい図面の版と検査写真をそろえる</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 検査写真 | `inspection_photos.csv` | SQL `card_d.inspection_photos` | 1,000件 | 構造化 | photo_id | （案件の本体） | Fabric IQ | 社内 | 写真台帳 |
+| 図面の版の台帳 | `drawings.csv` | SQL `card_d.drawings` | 60件 | 構造化 | work_no, drawing_no | work_no, drawing_no | Fabric IQ | 社内 | 図面管理（元請） |
+| 工区の台帳 | `sections.csv` | SQL `card_d.sections` | 9件 | 構造化 | work_no, section | work_no, section | Fabric IQ | 社内 | 施工計画 |
+| 現場チャット・協議メモ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 355通（チャット 95・メール 104・現場メモ 86・電話メモ 70） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **検査写真**（`inspection_photos.csv`）：`photo_id` 写真番号、`work_no` 工事番号、`section` 工区、`drawing_no` 図面番号、`rev` 記録された版、`work_type` 工種、`station` 測点、`taken_on` 撮影日、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **図面の版の台帳**（`drawings.csv`）：`work_no` 工事番号、`drawing_no` 図面番号、`title` 図面名、`prev_rev` 前の版、`current_rev` 最新の版、`current_from` 最新の版の適用日
+- **工区の台帳**（`sections.csv`）：`work_no` 工事番号、`section` 工区、`contractor` 協力会社、`status` 状態
+- **現場チャット・協議メモ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>E 製造業</b>：CAD を部門共通のキャンバスにして、図面・BOM・手配をつなぐ</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 部品の手配依頼 | `part_requests.csv` | SQL `card_e.part_requests` | 1,000件 | 構造化 | request_id | （案件の本体） | Fabric IQ | 社内 | 案件・タスク管理 |
+| 図面の改訂 | `drawings.csv` | SQL `card_e.drawings` | 30件 | 構造化 | drawing_id | drawing_id | Fabric IQ | 社外秘 | PDM/PLM |
+| 設計BOM（配置ごと） | `bom.csv` | SQL `card_e.bom` | 300件 | 構造化 | drawing_id, rev, placement_id | drawing_id, rev, placement_id | Fabric IQ | 社外秘 | PLM |
+| 在庫と調達リードタイム | `stock.csv` | SQL `card_e.stock` | 60件 | 構造化 | part_no | part_no | Fabric IQ | 社内 | ERP |
+| 部門間のメールと指示書のメモ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 322通（チャット 75・メール 84・現場メモ 96・電話メモ 67） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **部品の手配依頼**（`part_requests.csv`）：`request_id` 依頼番号、`drawing_id` 図面ID、`rev` 改訂、`placement_id` 配置ID、`part_no` 部品番号、`qty` 数量、`due_on` 納期、`requested_by` 依頼部門、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **図面の改訂**（`drawings.csv`）：`drawing_id` 図面ID、`title` 図面名、`current_rev` 最新の改訂、`released_on` 出図日
+- **設計BOM（配置ごと）**（`bom.csv`）：`drawing_id` 図面ID、`rev` 改訂、`placement_id` 配置ID、`part_no` 部品番号、`team` 担当チーム
+- **在庫と調達リードタイム**（`stock.csv`）：`part_no` 部品番号、`part_name` 部品名、`on_hand` 引当可能な在庫、`lead_days` 調達リードタイム(日)
+- **部門間のメールと指示書のメモ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>F 電気・ガス・熱供給・水道業</b>：設備台帳と点検記録を結び付ける</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 点検記録 | `inspections.csv` | SQL `card_f.inspections` | 1,000件 | 構造化 | record_id | （案件の本体） | Fabric IQ | 社内 | 点検記録システム |
+| 設備台帳 | `assets.csv` | SQL `card_f.assets` | 120件 | 構造化 | asset_id | inspections.asset_ref = asset_id | Fabric IQ | 社内 | 施設台帳・固定資産台帳 |
+| 設備IDの旧新対応 | `asset_alias.csv` | SQL `card_f.asset_alias` | 25件 | 構造化 | old_id | inspections.asset_ref = old_id | Fabric IQ | 社内 | 設備更新の履歴 |
+| 点検員のメモ・当直の引き継ぎ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 347通（チャット 99・メール 92・現場メモ 77・電話メモ 79） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 7条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **点検記録**（`inspections.csv`）：`record_id` 記録番号、`asset_ref` 記録された設備ID、`inspected_on` 点検日、`reading` 測定値、`judged` 現場の所見（良／要観察）、`inspector` 点検者コード、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **設備台帳**（`assets.csv`）：`asset_id` 設備ID、`asset_type` 種別、`site` 設置場所、`installed_on` 設置日、`cycle_days` 点検周期(日)、`status` 状態（使用中／廃止）
+- **設備IDの旧新対応**（`asset_alias.csv`）：`old_id` 旧設備ID、`new_id` 新設備ID、`replaced_on` 更新日
+- **点検員のメモ・当直の引き継ぎ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>G 情報通信業</b>：障害の問い合わせと直近のシステム変更を結び付ける</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 障害チケット | `incidents.csv` | SQL `card_g.incidents` | 1,000件 | 構造化 | ticket_id | （案件の本体） | Fabric IQ | 社内 | チケット管理 |
+| サービスの構成 | `services.csv` | SQL `card_g.services` | 5件 | 構造化 | service_id | service_id | Fabric IQ | 社内 | 構成管理 |
+| リリースと設定変更の履歴 | `deployments.csv` | SQL `card_g.deployments` | 155件 | 構造化 | deploy_id | service_id | Fabric IQ | 社内 | CI/CD の実行履歴 |
+| 問い合わせ本文・当番のチャット | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 368通（チャット 104・メール 94・現場メモ 89・電話メモ 81） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 7条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **障害チケット**（`incidents.csv`）：`ticket_id` チケット番号、`service_id` サービスID、`opened_at` 発生日時(UTC)、`severity` 重大度(1〜4)、`reporter` 報告元、`error_code` エラーコード、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **サービスの構成**（`services.csv`）：`service_id` サービスID、`service_name` サービス名、`owner_team` 担当チーム、`tier` 重要度
+- **リリースと設定変更の履歴**（`deployments.csv`）：`deploy_id` デプロイID、`service_id` サービスID、`deployed_at` 実施日時(UTC)、`change_type` 種類、`result` 結果
+- **問い合わせ本文・当番のチャット**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>H 運輸業、郵便業</b>：荷主ごとに違う拠点コードを名寄せする</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 配送指示 | `delivery_orders.csv` | SQL `card_h.delivery_orders` | 1,000件 | 構造化 | order_id | （案件の本体） | Fabric IQ | 取引先の秘密 | 荷主から受け取る出荷データ |
+| 拠点コードの対応表 | `code_map.csv` | SQL `card_h.code_map` | 200件 | 構造化 | shipper, dest_code | shipper, dest_code | Fabric IQ | 社内 | このアプリが正本（版と確認者を記録） |
+| 自社の拠点マスタ | `sites.csv` | SQL `card_h.sites` | 100件 | 構造化 | site_id | delivery_orders.code_map.site_id = site_id | Fabric IQ | 社内 | 配車システム |
+| 荷主・ドライバーからの連絡 | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 358通（チャット 105・メール 86・現場メモ 82・電話メモ 85） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 7条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **配送指示**（`delivery_orders.csv`）：`order_id` 配送指示番号、`shipper` 荷主コード、`dest_code` 荷主の納品先コード、`dest_name` 荷主の納品先名、`deliver_on` 納品日、`packages` 個口数、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **拠点コードの対応表**（`code_map.csv`）：`shipper` 荷主コード、`dest_code` 荷主の納品先コード、`site_id` 自社拠点ID、`verified_by` 確認者コード、`verified_on` 確認日
+- **自社の拠点マスタ**（`sites.csv`）：`site_id` 自社拠点ID、`site_name` 拠点名、`address` 住所、`status` 状態（稼働／移転／閉鎖）、`max_packages` 1回に受け入れられる個口数
+- **荷主・ドライバーからの連絡**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>I 卸売業、小売業</b>：欠品と過剰在庫を見ながら追加発注を判断する</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 発注候補（店舗×商品） | `order_candidates.csv` | SQL `card_i.order_candidates` | 1,000件 | 構造化 | candidate_id | （案件の本体） | Fabric IQ | 社内 | 在庫・POS の日次集計 |
+| 商品マスタ | `products.csv` | SQL `card_i.products` | 36件 | 構造化 | jan | jan | Fabric IQ | 社内 | 商品マスタ（MD部） |
+| 入荷予定 | `inbound.csv` | SQL `card_i.inbound` | 436件 | 構造化 | store_id, jan, as_of | store_id, jan, as_of | Fabric IQ | 社内 | 発注システム |
+| 店舗マスタ | `stores.csv` | SQL `card_i.stores` | 10件 | 構造化 | store_id | — | Fabric IQ | 社内 | 基幹システム |
+| 店長・売場からのメモと取引先のメール | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 337通（チャット 80・メール 90・現場メモ 88・電話メモ 79） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **発注候補（店舗×商品）**（`order_candidates.csv`）：`candidate_id` 候補番号、`store_id` 店舗ID、`jan` 商品コード(JAN)、`as_of` 基準日、`on_hand` 店舗の在庫数、`sold_7d` 直近7日の販売数、`planned_qty` 発注予定数、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **商品マスタ**（`products.csv`）：`jan` 商品コード(JAN)、`product_name` 商品名、`category` 区分、`case_pack` 発注単位(個)、`lead_days` 入荷までの日数、`sales_status` 販売状態（継続／終売）
+- **入荷予定**（`inbound.csv`）：`store_id` 店舗ID、`jan` 商品コード(JAN)、`as_of` 基準日（この日の時点の予定）、`arrive_on` 入荷予定日、`qty` 入荷数
+- **店舗マスタ**（`stores.csv`）：`store_id` 店舗ID、`store_name` 店舗名、`region` 地域、`order_cutoff` 発注の締め時刻
+- **店長・売場からのメモと取引先のメール**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>J 金融業、保険業</b>：案件ごとに必要な証跡がそろっているかを確かめる</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 証跡の提出記録 | `evidence.csv` | SQL `card_j.evidence` | 1,000件 | 構造化 | submission_id | （案件の本体） | Fabric IQ | 機密 | 文書管理システム |
+| 審査案件 | `cases.csv` | SQL `card_j.cases` | 100件 | 構造化 | case_no | case_no | Fabric IQ | 機密 | 審査システム |
+| 案件の種類ごとの必須証跡 | `requirements.csv` | SQL `card_j.requirements` | 8件 | 構造化 | case_type, evidence_type | evidence.cases.case_type = case_type, evidence_type | Fabric IQ | 社内 | 審査基準（事業部門が正本） |
+| 審査担当の確認メモ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 381通（チャット 99・メール 92・現場メモ 93・電話メモ 97） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 7条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **証跡の提出記録**（`evidence.csv`）：`submission_id` 提出番号、`case_no` 案件番号、`evidence_type` 証跡の種類、`doc_case_no` 書類に書かれた案件番号、`version` 版、`submitted_on` 提出日、`issued_on` 発行日、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **審査案件**（`cases.csv`）：`case_no` 案件番号、`case_type` 案件の種類、`opened_on` 受付日、`branch` 担当店
+- **案件の種類ごとの必須証跡**（`requirements.csv`）：`case_type` 案件の種類、`evidence_type` 証跡の種類、`max_age_days` 発行からの有効日数
+- **審査担当の確認メモ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>K 不動産業、物品賃貸業</b>：書面の電子交付の承諾と版を確かめる</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 書面の交付記録 | `deliveries.csv` | SQL `card_k.deliveries` | 1,000件 | 構造化 | delivery_id | （案件の本体） | Fabric IQ | 取引先の秘密 | 電子交付サービスの記録 |
+| 契約案件と承諾の記録 | `contracts.csv` | SQL `card_k.contracts` | 100件 | 構造化 | contract_id | contract_id | Fabric IQ | 取引先の秘密 | 契約管理システム |
+| 書面の版 | `documents.csv` | SQL `card_k.documents` | 4件 | 構造化 | doc_type | doc_type | Fabric IQ | 社内 | 文書管理 |
+| 相手方とのメール・電話メモ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 357通（チャット 91・メール 85・現場メモ 92・電話メモ 89） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 7条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **書面の交付記録**（`deliveries.csv`）：`delivery_id` 交付番号、`contract_id` 契約案件ID、`doc_type` 書面の種類、`version` 交付した版、`delivered_on` 交付日、`method` 方法（電子／紙）、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **契約案件と承諾の記録**（`contracts.csv`）：`contract_id` 契約案件ID、`property_code` 物件コード、`party_code` 相手方コード、`consent_on` 電子交付の承諾日、`staff` 担当者コード
+- **書面の版**（`documents.csv`）：`doc_type` 書面の種類、`current_version` 最新の版、`effective_from` 適用日
+- **相手方とのメール・電話メモ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>L 学術研究、専門・技術サービス業</b>：共同研究の成果物の最新版と公開範囲を管理する</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 公開の確認依頼 | `release_requests.csv` | SQL `card_l.release_requests` | 1,000件 | 構造化 | request_id | （案件の本体） | Fabric IQ | 社内 | 研究支援の受付台帳 |
+| 成果物の台帳 | `artifacts.csv` | SQL `card_l.artifacts` | 100件 | 構造化 | project_id, artifact_id | project_id, artifact_id | Fabric IQ | 共同研究の秘密 | 研究データ管理基盤 |
+| 共同研究の契約条件 | `agreements.csv` | SQL `card_l.agreements` | 25件 | 構造化 | project_id | project_id | Fabric IQ | 共同研究の秘密 | 契約管理 |
+| 研究者・相手機関とのメール | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 343通（チャット 96・メール 87・現場メモ 75・電話メモ 85） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **公開の確認依頼**（`release_requests.csv`）：`request_id` 依頼番号、`project_id` プロジェクトID、`artifact_id` 成果物ID、`version` 依頼された版、`audience` 公開範囲（学内／共同研究先／一般）、`requested_on` 依頼日、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **成果物の台帳**（`artifacts.csv`）：`project_id` プロジェクトID、`artifact_id` 成果物ID、`title` 名称、`latest_version` 最新の版、`classification` 公開区分（公開可／制限）、`open_from` 公開してよい日
+- **共同研究の契約条件**（`agreements.csv`）：`project_id` プロジェクトID、`partner` 相手機関コード、`approval_on` 公開の同意日、`ends_on` 契約の終了日
+- **研究者・相手機関とのメール**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>M 宿泊業、飲食サービス業</b>：予約の変更を清掃や厨房に確実に伝える</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 予約の変更履歴 | `changes.csv` | SQL `card_m.changes` | 1,000件 | 構造化 | change_id | （案件の本体） | Fabric IQ | 個人情報を含みうる | 宿泊管理システム |
+| 予約台帳 | `reservations.csv` | SQL `card_m.reservations` | 935件 | 構造化 | reservation_id | reservation_id | Fabric IQ | 個人情報を含みうる | 宿泊管理システム |
+| 項目ごとの連絡先 | `routing.csv` | SQL `card_m.routing` | 6件 | 構造化 | item | item | Fabric IQ | 社内 | 業務マニュアル（事業部門が正本） |
+| お客様のメッセージ・電話メモ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 333通（チャット 78・メール 85・現場メモ 87・電話メモ 83） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **予約の変更履歴**（`changes.csv`）：`change_id` 変更番号、`reservation_id` 予約ID、`seq` 変更の連番、`item` 変わった項目、`old_value` 変更前、`new_value` 変更後、`changed_at` 変更日時、`notified_dept` 連絡した部門、`notified_at` 連絡日時、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **予約台帳**（`reservations.csv`）：`reservation_id` 予約ID、`guests` 人数、`room` 部屋・席、`arrive_at` 到着予定、`state` 状態（確定／取消）、`latest_seq` 最新の変更の連番
+- **項目ごとの連絡先**（`routing.csv`）：`item` 項目、`dept` 連絡する部門、`lead_hours` 到着の何時間前までに必要か
+- **お客様のメッセージ・電話メモ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>N 生活関連サービス業、娯楽業</b>：空き枠を素早く確かめ、二重予約を防ぐ</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 予約の依頼 | `booking_requests.csv` | SQL `card_n.booking_requests` | 1,000件 | 構造化 | request_id | （案件の本体） | Fabric IQ | 個人情報を含みうる | 電話・Web・店頭の受付記録 |
+| スタッフの勤務 | `staff.csv` | SQL `card_n.staff` | 944件 | 構造化 | staff_id, work_date | staff_id, booking_requests.start_at:date = work_date | Fabric IQ | 社内 | シフト表 |
+| メニューと所要時間 | `menus.csv` | SQL `card_n.menus` | 10件 | 構造化 | menu_id | menu_id | Fabric IQ | 公開 | メニュー表（事業部門が正本） |
+| 確定した予約と休憩 | `bookings.csv` | SQL `card_n.bookings` | 1,000件 | 構造化 | booking_id | staff_id | Fabric IQ | 個人情報を含みうる | 予約台帳 |
+| 電話メモ・メッセージ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 333通（チャット 85・メール 92・現場メモ 82・電話メモ 74） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 9条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **予約の依頼**（`booking_requests.csv`）：`request_id` 依頼番号、`staff_id` スタッフID、`menu_id` メニューID、`start_at` 開始日時、`end_at` 終了日時、`channel` 経路、`customer_code` お客様コード、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **スタッフの勤務**（`staff.csv`）：`staff_id` スタッフID、`work_date` 勤務日、`shift_start` 勤務の開始、`shift_end` 勤務の終了
+- **メニューと所要時間**（`menus.csv`）：`menu_id` メニューID、`menu_name` メニュー名、`minutes` 所要時間(分)
+- **確定した予約と休憩**（`bookings.csv`）：`booking_id` 予約番号、`staff_id` スタッフID、`start_at` 開始日時、`end_at` 終了日時、`kind` 種類（予約／休憩）
+- **電話メモ・メッセージ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>O 教育、学習支援業</b>：保護者への調査の回答を集め、未回答を把握する</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 調査の回答 | `responses.csv` | SQL `card_o.responses` | 1,000件 | 構造化 | response_id | （案件の本体） | Fabric IQ | 個人情報を含みうる | オンラインフォームと紙の入力 |
+| 名簿（仮名化） | `roster.csv` | SQL `card_o.roster` | 90件 | 構造化 | student_id | responses.student_ref = student_id | Fabric IQ | 個人情報（仮名化済み） | 校務の名簿 |
+| 調査の一覧 | `surveys.csv` | SQL `card_o.surveys` | 12件 | 構造化 | survey_id | survey_id | Fabric IQ | 社内 | 学校の行事計画 |
+| 集計済みの回答 | `accepted.csv` | SQL `card_o.accepted` | 112件 | 構造化 | survey_id, student_id | survey_id, responses.student_ref = student_id | Fabric IQ | 個人情報（仮名化済み） | 集計表 |
+| 保護者からの連絡 | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 328通（チャット 84・メール 82・現場メモ 90・電話メモ 72） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 9条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **調査の回答**（`responses.csv`）：`response_id` 回答番号、`survey_id` 調査ID、`student_ref` 回答に書かれた内部ID、`class_ref` 回答に書かれた学級、`answered_on` 回答日、`channel` 経路（フォーム／紙）、`answer` 回答（参加／不参加）、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **名簿（仮名化）**（`roster.csv`）：`student_id` 年度をまたいで変わらない内部ID、`class_name` 学級、`enrolled` 在籍（在籍／転出）
+- **調査の一覧**（`surveys.csv`）：`survey_id` 調査ID、`title` 名称、`deadline` 締切日
+- **集計済みの回答**（`accepted.csv`）：`survey_id` 調査ID、`student_id` 内部ID、`answer` 回答、`accepted_on` 集計日
+- **保護者からの連絡**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>P 医療、福祉</b>：勤務の交代時に、未対応の項目を確実に引き継ぐ</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 介護記録 | `care_records.csv` | SQL `card_p.care_records` | 1,000件 | 構造化 | record_id | （案件の本体） | Fabric IQ | 要配慮個人情報（仮名化済み） | 介護記録システム |
+| 利用者の台帳（仮名化） | `residents.csv` | SQL `card_p.residents` | 60件 | 構造化 | resident_id | care_records.resident_ref = resident_id | Fabric IQ | 要配慮個人情報（仮名化済み） | 介護記録システム |
+| 対応の記録 | `follow_ups.csv` | SQL `card_p.follow_ups` | 395件 | 構造化 | record_id | record_id | Fabric IQ | 要配慮個人情報（仮名化済み） | 介護記録システム |
+| 申し送りメモ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 334通（チャット 85・メール 95・現場メモ 74・電話メモ 80） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **介護記録**（`care_records.csv`）：`record_id` 記録番号、`resident_ref` 利用者ID、`recorded_at` 記録日時、`category` 分類、`state` 状態（対応済み／未対応／要観察）、`check_by` 確認の期限、`staff_code` 記録者コード、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **利用者の台帳（仮名化）**（`residents.csv`）：`resident_id` 利用者ID、`unit` ユニット、`stay` 状況（入居中／入院中／外泊中）
+- **対応の記録**（`follow_ups.csv`）：`record_id` 記録番号、`done_at` 対応日時、`staff_code` 対応者コード
+- **申し送りメモ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>Q 複合サービス事業</b>：協同組合をまたいで出荷ロットと選果結果を照合する</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 選果結果 | `grading_results.csv` | SQL `card_q.grading_results` | 1,000件 | 構造化 | result_id | （案件の本体） | Fabric IQ | 取引先の秘密 | 共同選果施設のシステム |
+| 出荷ロット | `lots.csv` | SQL `card_q.lots` | 935件 | 構造化 | coop_code, lot_no | coop_code, lot_no | Fabric IQ | 取引先の秘密 | 各組合の販売システム |
+| 等級コードの対応表 | `grade_map.csv` | SQL `card_q.grade_map` | 6件 | 構造化 | coop_code, grade | coop_code, grade | Fabric IQ | 社内 | このアプリが正本（版管理） |
+| 精算に回した選果結果 | `settled.csv` | SQL `card_q.settled` | 65件 | 構造化 | coop_code, lot_no | coop_code, lot_no | Fabric IQ | 取引先の秘密 | 各組合の精算システム |
+| 施設・組合の連絡メモ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 332通（チャット 68・メール 92・現場メモ 86・電話メモ 86） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **選果結果**（`grading_results.csv`）：`result_id` 選果番号、`coop_code` 組合コード、`lot_no` ロット番号、`grower_ref` 記録された生産者ID、`grade` 組合の等級コード、`kg` 重量(kg)、`graded_on` 選果日、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **出荷ロット**（`lots.csv`）：`coop_code` 組合コード、`lot_no` ロット番号、`grower_id` 生産者ID、`shipped_on` 出荷日、`kg` 出荷重量(kg)
+- **等級コードの対応表**（`grade_map.csv`）：`coop_code` 組合コード、`grade` 組合の等級コード、`common_grade` 共通の等級
+- **精算に回した選果結果**（`settled.csv`）：`coop_code` 組合コード、`lot_no` ロット番号、`settled_on` 精算へ回した日
+- **施設・組合の連絡メモ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>R サービス業（他に分類されないもの）</b>：廃棄物の処理の終了報告と委託契約を照合する</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 電子マニフェスト（出力） | `manifests.csv` | SQL `card_r.manifests` | 1,000件 | 構造化 | manifest_id | （案件の本体） | Fabric IQ | 取引先の秘密 | 電子マニフェストシステム |
+| 委託契約の台帳 | `contracts.csv` | SQL `card_r.contracts` | 50件 | 構造化 | contract_id | contract_id | Fabric IQ | 取引先の秘密 | 契約管理 |
+| 業者の許可 | `haulers.csv` | SQL `card_r.haulers` | 12件 | 構造化 | hauler_code | hauler_code | Fabric IQ | 取引先の秘密 | 取引先管理 |
+| 業者からの連絡 | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 320通（チャット 97・メール 70・現場メモ 85・電話メモ 68） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 10条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **電子マニフェスト（出力）**（`manifests.csv`）：`manifest_id` 管理番号、`contract_id` 委託契約ID、`waste_type` 廃棄物の種類、`hauler_code` 運搬業者コード、`issued_on` 交付（登録）日、`transported_on` 運搬終了日、`disposed_on` 処分終了日、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **委託契約の台帳**（`contracts.csv`）：`contract_id` 委託契約ID、`hauler_code` 運搬業者コード、`waste_type` 廃棄物の種類、`valid_from` 開始日、`valid_to` 終了日
+- **業者の許可**（`haulers.csv`）：`hauler_code` 運搬業者コード、`hauler_name` 業者名（架空）、`permit_until` 許可の期限
+- **業者からの連絡**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>S 公務（他に分類されるものを除く）</b>：手続きをまたいで同じ情報の再記入を減らす</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 窓口の申請 | `applications.csv` | SQL `card_s.applications` | 1,000件 | 構造化 | receipt_id | （案件の本体） | Fabric IQ | 個人情報（架空） | 申請の受付システム |
+| 共通の住民情報（架空） | `residents.csv` | SQL `card_s.residents` | 90件 | 構造化 | resident_code | resident_code | Fabric IQ | 個人情報（架空） | 基幹業務システム |
+| 手続きと必要な項目 | `procedures.csv` | SQL `card_s.procedures` | 3件 | 構造化 | procedure | procedure | Fabric IQ | 公開 | 標準仕様・要綱 |
+| 窓口の聞き取りメモ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 330通（チャット 81・メール 75・現場メモ 99・電話メモ 75） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **窓口の申請**（`applications.csv`）：`receipt_id` 受付番号、`resident_code` 住民コード（架空）、`procedure` 手続きの種類、`submitted_on` 受付日、`moved_on` 異動日、`filled_items` 記入済みの項目数、`consent` 情報の利用の同意（あり／なし）、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **共通の住民情報（架空）**（`residents.csv`）：`resident_code` 住民コード（架空）、`known_items` 再利用できる項目数、`updated_on` 最終更新日
+- **手続きと必要な項目**（`procedures.csv`）：`procedure` 手続きの種類、`required_items` 必要な項目数、`limit_days` 異動日からの届出の期限(日)
+- **窓口の聞き取りメモ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
+
+<details>
+<summary><b>T 分類不能の産業</b>：事業内容の記載が足りない調査票を確認する</summary>
+
+| データ | ファイル | Azure の保存先 | 件数 | 種類 | 一意のキー | 案件との結び付き | 本番で読む IQ | 機密区分 | 正本のシステム |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 調査票 | `forms.csv` | SQL `card_t.forms` | 1,000件 | 構造化 | form_id | （案件の本体） | Fabric IQ | 調査の秘密（架空） | 調査票の入力システム |
+| 事業所の名簿（架空） | `establishments.csv` | SQL `card_t.establishments` | 120件 | 構造化 | establishment_id | establishment_id | Fabric IQ | 調査の秘密（架空） | 調査の対象名簿 |
+| 商品・サービスと分類の候補 | `item_index.csv` | SQL `card_t.item_index` | 12件 | 構造化 | main_item | main_item | Fabric IQ | 公開 | 分類の内容例示から作った索引 |
+| 回答者との電話メモ | `messages.jsonl` | メール・チャット・予定表・SharePoint リスト | 312通（チャット 87・メール 72・現場メモ 71・電話メモ 82） | 非構造化 | message_id | case_id | Work IQ | 社内（本文に個人情報が入りうる） | メール・チャット・現場メモ |
+| 確認ルール（規程） | `rules.md` | AI Search `industry-rules`、`規程集` | 8条 | 非構造化 | rule_id | — | Foundry IQ | 社内 | SharePoint の規程サイト |
+
+項目の意味：
+
+- **調査票**（`forms.csv`）：`form_id` 調査票番号、`survey_id` 調査ID、`establishment_id` 事業所ID（架空）、`main_item` 主な商品・サービス、`sales_share` 主な事業の売上割合(%)、`employees` 従業者数、`received_on` 受領日、`status` 状態（受付／完了）、`result` 完了した案件で担当者が確定した結論（受付中は空欄）
+- **事業所の名簿（架空）**（`establishments.csv`）：`establishment_id` 事業所ID（架空）、`prev_class` 前回の大分類、`size_band` 前回の従業者数
+- **商品・サービスと分類の候補**（`item_index.csv`）：`main_item` 主な商品・サービス、`class_hint` 候補の大分類
+- **回答者との電話メモ**（`messages.jsonl`）：`message_id` メッセージ番号、`case_id` 対象の案件、`channel` 経路、`sent_at` 送信日時、`from_role` 送信者の役割、`body` 本文
+
+</details>
 
 ### フォルダーの構成
 
