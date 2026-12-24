@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "{{plugin_name}}",
+  "displayName": "{{title}}",
+  "version": "1.0.0",
+  "description": "{{industry}}：{{title}}。台帳の照合と、事業部門の決定表による判定を行う。読み取り専用で、登録・送信・更新はしない。",
+  "author": { "name": "事業部門（決定表の所有者）" },
+  "license": "MIT",
+  "keywords": ["decision-table", "reconciliation", "japanese"]
+}

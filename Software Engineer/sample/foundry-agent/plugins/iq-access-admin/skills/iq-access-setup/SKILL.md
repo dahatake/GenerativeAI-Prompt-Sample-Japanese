@@ -1,6 +1,6 @@
 ---
 name: iq-access-setup
-description: 苦情対応エージェントが Foundry IQ（Azure AI Search のナレッジベース）・Work IQ・Fabric IQ・Web IQ を使うためのアクセス権を、最小権限で設定・確認する。「権限を設定して」「アクセス権を確認して」「事業部門の人も使えるようにして」「Work IQ を使えるようにして」「Web IQ を設定して」と頼まれたときに使う。
+description: 苦情対応エージェントが Foundry IQ（Azure AI Search のナレッジベース）・Work IQ・Fabric IQ を使うためのアクセス権を、最小権限で設定・確認する。「権限を設定して」「アクセス権を確認して」「事業部門の人も使えるようにして」「Work IQ を使えるようにして」と頼まれたときに使う。
 license: MIT
 compatibility: Azure CLI（az login 済み）と Python 3.9 以上。対象のリソースグループに対する Role Based Access Control Administrator 以上の権限を、実行する人が持っていること。
 metadata:
@@ -58,30 +58,6 @@ Fabric IQ は Fabric 容量（F SKU）が必要で、このチュートリアル
 - 接続を作る人: Foundry プロジェクトに Foundry Project Manager。
 - エージェントを作る・使う人: Foundry User。
 - データの権限: Fabric ワークスペース・セマンティックモデルの権限が、利用者ごとにそのまま効く。エージェント側で広げない。
-
-## Web IQ（公的機関の公開情報）
-
-Web IQ は社外の公開 Web を検索する API です。社内データの権限ではなく、**「何を社外に送ってよいか」** を決めるのが設定の中心になります。苦情対応では、安全に関わる苦情（R01）のときに、商品のリコール・事故・注意喚起を公的機関のサイトだけから探すために使います。
-
-- 送るもの: 商品マスタの一般名（「モバイルバッテリー」など）と固定の語（リコール 回収 事故 注意喚起）だけ。苦情本文・お客様・店舗・レシートの情報は送らない（`search_public_safety_info` がコードで組み立てる）。
-- 検索先: caa.go.jp / nite.go.jp / mhlw.go.jp / pmda.go.jp / meti.go.jp / maff.go.jp / kokusen.go.jp。リクエストの includeSites と、結果の後段フィルタの両方で絞る。
-- 課金: 呼び出し1,000回あたり 7米ドル（Web）。Azure の無料クレジットでは使えない（有償のサブスクリプションが必要）。
-
-1. **リソースを作る**（構築担当の権限で。対象のリソースグループは rg-claim-agent*）。
-   ```
-   az provider register --namespace Microsoft.WebIQ --wait
-   az resource create -g <RG> -n <名前> --resource-type Microsoft.WebIQ/accounts --api-version 2026-06-01-preview --is-full-object --properties '{"location":"global","kind":"WebIQ.Grounding","sku":{"name":"G3"},"properties":{"statisticsEnabled":false}}'
-   ```
-   「feature not enabled」で失敗したら、そのサブスクリプションで Web IQ が有効になっていない。Microsoft の営業担当への依頼が必要なことを利用者に伝える。
-2. **キーを発行する（人が行う）。** 利用者に、Web IQ Developer Portal（https://webiq.microsoft.ai/profiles）にサインインし、1 で作ったリソースの ID を接続して API キーを発行するよう案内する。リソース ID は `az resource show -g <RG> -n <名前> --resource-type Microsoft.WebIQ/accounts --query id -o tsv` で示す。
-3. **キーを置く（人が行う）。** キーをチャットに貼ってもらってはいけない。利用者自身のターミナルで次を実行してもらう。キーはリポジトリの外（PLUGIN_DATA または ~/.retail-claim-assistant）に置かれる。
-   ```
-   python scripts/webiq.py set-key
-   ```
-4. **確かめる。** `python scripts/webiq.py check` を実行し、`OK` と公的機関のドメインだけが並ぶことを利用者と確認する。キーそのものは表示されない。
-5. **本番では** API キーではなく Entra ID（アプリ登録のトークン、スコープ `https://api.microsoft.ai/.default`）にし、キーは Key Vault で管理する。Foundry のエージェントから使う場合は、プロジェクトの接続（Custom keys）にキーを置き、エージェント定義に書かない。
-
-フック guard-rbac は、キーのファイル名・環境変数名・`x-apikey` を含むコマンドを止める。AI がキーを読んだり表示したりしないためで、回避策を探さない。
 
 ## 報告の形式
 

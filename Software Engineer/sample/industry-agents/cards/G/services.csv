@@ -1,0 +1,6 @@
+service_id,service_name,owner_team,tier
+SV-01,会員ログイン,決済,中
+SV-02,注文,会員,中
+SV-03,決済連携,決済,高
+SV-04,在庫照会,会員,高
+SV-05,通知配信,会員,中

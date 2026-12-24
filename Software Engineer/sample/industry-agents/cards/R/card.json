@@ -1,0 +1,339 @@
+{
+  "card": "R",
+  "plugin_name": "waste-manifest-check",
+  "industry": "サービス業（他に分類されないもの）",
+  "title": "廃棄物の処理の終了報告と委託契約を照合する",
+  "question": "この案件は、委託契約の範囲内で、期限までに処理が終わっているか。",
+  "users": [
+    "排出事業者の環境担当"
+  ],
+  "out_of_scope": [
+    "電子マニフェストへの登録・報告の送信"
+  ],
+  "today": "2026-04-01",
+  "case": {
+    "store": "manifests",
+    "label": "電子マニフェスト",
+    "id": "manifest_id"
+  },
+  "stores": {
+    "manifests": {
+      "file": "manifests.csv",
+      "label": "電子マニフェスト（出力）",
+      "kind": "構造化",
+      "system_of_record": "電子マニフェストシステム",
+      "sensitivity": "取引先の秘密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "manifest_id"
+      ],
+      "columns": {
+        "manifest_id": "管理番号",
+        "contract_id": "委託契約ID",
+        "waste_type": "廃棄物の種類",
+        "hauler_code": "運搬業者コード",
+        "issued_on": "交付（登録）日",
+        "transported_on": "運搬終了日",
+        "disposed_on": "処分終了日",
+        "status": "状態（受付／完了）",
+        "result": "完了した案件で担当者が確定した結論（受付中は空欄）"
+      }
+    },
+    "contracts": {
+      "file": "contracts.csv",
+      "label": "委託契約の台帳",
+      "kind": "構造化",
+      "system_of_record": "契約管理",
+      "sensitivity": "取引先の秘密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "contract_id"
+      ],
+      "columns": {
+        "contract_id": "委託契約ID",
+        "hauler_code": "運搬業者コード",
+        "waste_type": "廃棄物の種類",
+        "valid_from": "開始日",
+        "valid_to": "終了日"
+      }
+    },
+    "haulers": {
+      "file": "haulers.csv",
+      "label": "業者の許可",
+      "kind": "構造化",
+      "system_of_record": "取引先管理",
+      "sensitivity": "取引先の秘密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "hauler_code"
+      ],
+      "columns": {
+        "hauler_code": "運搬業者コード",
+        "hauler_name": "業者名（架空）",
+        "permit_until": "許可の期限"
+      }
+    },
+    "messages": {
+      "file": "messages.jsonl",
+      "label": "業者からの連絡",
+      "kind": "非構造化",
+      "system_of_record": "メール・チャット・現場メモ",
+      "sensitivity": "社内（本文に個人情報が入りうる）",
+      "production_iq": "Work IQ",
+      "key": [
+        "message_id"
+      ],
+      "columns": {
+        "message_id": "メッセージ番号",
+        "case_id": "対象の案件",
+        "channel": "経路",
+        "sent_at": "送信日時",
+        "from_role": "送信者の役割",
+        "body": "本文"
+      }
+    },
+    "rules_doc": {
+      "file": "rules.md",
+      "label": "確認ルール（規程）",
+      "kind": "非構造化",
+      "system_of_record": "SharePoint の規程サイト",
+      "sensitivity": "社内",
+      "production_iq": "Foundry IQ",
+      "key": [
+        "rule_id"
+      ],
+      "columns": {}
+    }
+  },
+  "facts": [
+    {
+      "name": "contract_found",
+      "label": "委託契約がある",
+      "op": "found",
+      "store": "contracts",
+      "match": {
+        "contract_id": "contract_id"
+      }
+    },
+    {
+      "name": "days_past_contract",
+      "label": "契約終了日を過ぎた日数",
+      "op": "days",
+      "a": "contracts.valid_to",
+      "b": "issued_on"
+    },
+    {
+      "name": "same_hauler",
+      "label": "契約の業者と同じ",
+      "op": "same",
+      "a": "hauler_code",
+      "b": "contracts.hauler_code"
+    },
+    {
+      "name": "same_waste",
+      "label": "契約の種類と同じ",
+      "op": "same",
+      "a": "waste_type",
+      "b": "contracts.waste_type"
+    },
+    {
+      "name": "hauler_found",
+      "label": "業者がある",
+      "op": "found",
+      "store": "haulers",
+      "match": {
+        "hauler_code": "hauler_code"
+      }
+    },
+    {
+      "name": "days_past_permit",
+      "label": "許可の期限を過ぎた日数",
+      "op": "days",
+      "a": "haulers.permit_until",
+      "b": "issued_on"
+    },
+    {
+      "name": "disposed_blank",
+      "label": "処分終了日が空欄",
+      "op": "blank",
+      "a": "disposed_on"
+    },
+    {
+      "name": "days_open",
+      "label": "交付から今日までの日数",
+      "op": "days",
+      "a": "issued_on",
+      "b": "@today"
+    }
+  ],
+  "text_facts": [
+    {
+      "name": "spill_incident",
+      "question": "本文は、運搬・保管中の飛散・漏えい・事故を伝えているか。",
+      "true": "こぼれた・漏れた・事故があったと伝えている",
+      "false": "事故なし、訓練、または一般的な注意"
+    },
+    {
+      "name": "delay_notice",
+      "question": "本文は、処分や報告が予定より遅れると伝えているか。",
+      "true": "処分・終了報告の遅れを伝えている",
+      "false": "予定どおり、完了済み、または引き取り時刻だけの変更"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "condition": "飛散・漏えい・事故の記述がある",
+      "when": [
+        [
+          "spill_incident",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "環境担当が状況を確認し、責任者に報告する",
+      "owner": "環境担当の責任者",
+      "due_hours": 1
+    },
+    {
+      "id": "R2",
+      "condition": "委託契約がない",
+      "when": [
+        [
+          "contract_found",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "契約を特定する",
+      "owner": "環境担当",
+      "due_hours": 8
+    },
+    {
+      "id": "R3",
+      "condition": "契約の終了後に交付している",
+      "when": [
+        [
+          "days_past_contract",
+          ">",
+          0
+        ]
+      ],
+      "outcome": "契約期限切れ：責任者に確認する",
+      "owner": "環境担当の責任者",
+      "due_hours": 4
+    },
+    {
+      "id": "R4",
+      "condition": "運搬業者が契約と違う",
+      "when": [
+        [
+          "same_hauler",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "契約と違う業者：経緯を確認する",
+      "owner": "環境担当",
+      "due_hours": 8
+    },
+    {
+      "id": "R10",
+      "condition": "廃棄物の種類が契約と違う",
+      "when": [
+        [
+          "same_waste",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "契約と違う種類：契約の範囲を確認する",
+      "owner": "環境担当",
+      "due_hours": 8
+    },
+    {
+      "id": "R5",
+      "condition": "業者の許可の期限が切れている",
+      "when": [
+        [
+          "days_past_permit",
+          ">",
+          0
+        ]
+      ],
+      "outcome": "許可の更新を業者に確認する",
+      "owner": "環境担当",
+      "due_hours": 4
+    },
+    {
+      "id": "R6",
+      "condition": "処分の終了報告がなく、交付から90日を超えている（日数は教材用の例。法令の原文で確認する）",
+      "when": [
+        [
+          "disposed_blank",
+          "==",
+          true
+        ],
+        [
+          "days_open",
+          ">",
+          90
+        ]
+      ],
+      "outcome": "終了報告の遅れ：業者に確認する",
+      "owner": "環境担当",
+      "due_hours": 4
+    },
+    {
+      "id": "R7",
+      "condition": "処分・報告が遅れるという連絡がある",
+      "when": [
+        [
+          "delay_notice",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "新しい予定日を記録して追う",
+      "owner": "環境担当",
+      "due_hours": 24
+    },
+    {
+      "id": "R8",
+      "condition": "処分の終了報告がまだない（90日以内）",
+      "when": [
+        [
+          "disposed_blank",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "処理中：次回も確認する",
+      "owner": "環境担当",
+      "due_hours": 168
+    },
+    {
+      "id": "R9",
+      "condition": "上のどれにも当てはまらない",
+      "when": [],
+      "outcome": "処理は完了している",
+      "owner": "環境担当",
+      "due_hours": 168
+    }
+  ],
+  "web_iq": {
+    "when_rules": [
+      "R5",
+      "R6"
+    ],
+    "query": "産業廃棄物 電子マニフェスト 終了報告 期限 環境省",
+    "slots": {},
+    "sites": [
+      "env.go.jp",
+      "jwnet.or.jp",
+      "e-gov.go.jp"
+    ],
+    "why": "期限や許可の決まりは改正されるため、公的機関の原文で確かめる（業者名は送らない）"
+  },
+  "work_iq_note": null
+}

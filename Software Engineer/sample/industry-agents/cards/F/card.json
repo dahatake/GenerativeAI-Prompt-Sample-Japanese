@@ -1,0 +1,268 @@
+{
+  "card": "F",
+  "plugin_name": "asset-inspection-check",
+  "industry": "電気・ガス・熱供給・水道業",
+  "title": "設備台帳と点検記録を結び付ける",
+  "question": "この点検記録は、台帳のどの設備のものか。設備の状態は点検期限を守れているか。",
+  "users": [
+    "保守担当者",
+    "計画担当者"
+  ],
+  "out_of_scope": [
+    "運転の制御",
+    "監視システムへの書込み"
+  ],
+  "today": "2026-04-01",
+  "case": {
+    "store": "inspections",
+    "label": "点検記録",
+    "id": "record_id"
+  },
+  "stores": {
+    "inspections": {
+      "file": "inspections.csv",
+      "label": "点検記録",
+      "kind": "構造化",
+      "system_of_record": "点検記録システム",
+      "sensitivity": "社内",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "record_id"
+      ],
+      "columns": {
+        "record_id": "記録番号",
+        "asset_ref": "記録された設備ID",
+        "inspected_on": "点検日",
+        "reading": "測定値",
+        "judged": "現場の所見（良／要観察）",
+        "inspector": "点検者コード",
+        "status": "状態（受付／完了）",
+        "result": "完了した案件で担当者が確定した結論（受付中は空欄）"
+      }
+    },
+    "assets": {
+      "file": "assets.csv",
+      "label": "設備台帳",
+      "kind": "構造化",
+      "system_of_record": "施設台帳・固定資産台帳",
+      "sensitivity": "社内",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "asset_id"
+      ],
+      "columns": {
+        "asset_id": "設備ID",
+        "asset_type": "種別",
+        "site": "設置場所",
+        "installed_on": "設置日",
+        "cycle_days": "点検周期(日)",
+        "status": "状態（使用中／廃止）"
+      }
+    },
+    "asset_alias": {
+      "file": "asset_alias.csv",
+      "label": "設備IDの旧新対応",
+      "kind": "構造化",
+      "system_of_record": "設備更新の履歴",
+      "sensitivity": "社内",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "old_id"
+      ],
+      "columns": {
+        "old_id": "旧設備ID",
+        "new_id": "新設備ID",
+        "replaced_on": "更新日"
+      }
+    },
+    "messages": {
+      "file": "messages.jsonl",
+      "label": "点検員のメモ・当直の引き継ぎ",
+      "kind": "非構造化",
+      "system_of_record": "メール・チャット・現場メモ",
+      "sensitivity": "社内（本文に個人情報が入りうる）",
+      "production_iq": "Work IQ",
+      "key": [
+        "message_id"
+      ],
+      "columns": {
+        "message_id": "メッセージ番号",
+        "case_id": "対象の案件",
+        "channel": "経路",
+        "sent_at": "送信日時",
+        "from_role": "送信者の役割",
+        "body": "本文"
+      }
+    },
+    "rules_doc": {
+      "file": "rules.md",
+      "label": "確認ルール（規程）",
+      "kind": "非構造化",
+      "system_of_record": "SharePoint の規程サイト",
+      "sensitivity": "社内",
+      "production_iq": "Foundry IQ",
+      "key": [
+        "rule_id"
+      ],
+      "columns": {}
+    }
+  },
+  "facts": [
+    {
+      "name": "alias_found",
+      "label": "旧設備IDの対応表にある",
+      "op": "found",
+      "store": "asset_alias",
+      "match": {
+        "old_id": "asset_ref"
+      }
+    },
+    {
+      "name": "asset_found",
+      "label": "設備が台帳にある",
+      "op": "found",
+      "store": "assets",
+      "match": {
+        "asset_id": "asset_ref"
+      }
+    },
+    {
+      "name": "asset_status",
+      "label": "台帳の状態",
+      "op": "value",
+      "a": "assets.status"
+    },
+    {
+      "name": "overdue_days",
+      "label": "点検期限を過ぎた日数",
+      "op": "days",
+      "a": "inspected_on",
+      "b": "@today",
+      "minus": "assets.cycle_days"
+    }
+  ],
+  "text_facts": [
+    {
+      "name": "abnormal_noted",
+      "question": "本文は、漏れ・異音・発熱・異臭・圧力低下などの症状が、いまも出ていると述べているか。",
+      "true": "症状が現在も出ている",
+      "false": "異常なし、修理や応急処置で症状が止まっている、または別の設備の話"
+    },
+    {
+      "name": "temporary_fix",
+      "question": "本文は、応急処置のままで本修理が残っていると述べているか。",
+      "true": "仮復旧・応急処置で、本修理がまだ",
+      "false": "本修理が完了、または修理の話ではない"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "condition": "いま続いている異常の記述がある",
+      "when": [
+        [
+          "abnormal_noted",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "保守担当者が現地を確認する",
+      "owner": "保守担当者",
+      "due_hours": 1
+    },
+    {
+      "id": "R2",
+      "condition": "旧設備IDで記録されている",
+      "when": [
+        [
+          "alias_found",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "新しい設備IDに読み替えて再照合",
+      "owner": "保守担当者",
+      "due_hours": 24
+    },
+    {
+      "id": "R3",
+      "condition": "設備IDが空欄、または台帳にない",
+      "when": [
+        [
+          "asset_found",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "未照合：設備を特定する",
+      "owner": "保守担当者",
+      "due_hours": 24
+    },
+    {
+      "id": "R4",
+      "condition": "廃止した設備の記録になっている",
+      "when": [
+        [
+          "asset_status",
+          "==",
+          "廃止"
+        ]
+      ],
+      "outcome": "設備の状態を確認する",
+      "owner": "計画担当者",
+      "due_hours": 48
+    },
+    {
+      "id": "R5",
+      "condition": "応急処置のままという記述がある",
+      "when": [
+        [
+          "temporary_fix",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "本修理の計画を立てる",
+      "owner": "計画担当者",
+      "due_hours": 24
+    },
+    {
+      "id": "R6",
+      "condition": "点検期限を過ぎている",
+      "when": [
+        [
+          "overdue_days",
+          ">",
+          0
+        ]
+      ],
+      "outcome": "点検期限の超過：点検を手配する",
+      "owner": "計画担当者",
+      "due_hours": 8
+    },
+    {
+      "id": "R9",
+      "condition": "上のどれにも当てはまらない",
+      "when": [],
+      "outcome": "照合済み・期限内",
+      "owner": "保守担当者",
+      "due_hours": 72
+    }
+  ],
+  "web_iq": {
+    "when_rules": [
+      "R1"
+    ],
+    "query": "{asset_type} 事故 注意喚起 リコール",
+    "slots": {
+      "asset_type": "assets.asset_type"
+    },
+    "sites": [
+      "nite.go.jp",
+      "meti.go.jp",
+      "mlit.go.jp"
+    ],
+    "why": "同じ種別の設備で公表された事故・注意喚起があるかは、社内の記録では分からない"
+  },
+  "work_iq_note": null
+}

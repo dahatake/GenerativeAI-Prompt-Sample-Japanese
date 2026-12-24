@@ -1,0 +1,275 @@
+{
+  "card": "H",
+  "plugin_name": "delivery-site-check",
+  "industry": "運輸業、郵便業",
+  "title": "荷主ごとに違う拠点コードを名寄せする",
+  "question": "この配送指示の納品先は、自社のどの拠点か。人の確認が要るか。",
+  "users": [
+    "配車担当",
+    "事務担当"
+  ],
+  "out_of_scope": [
+    "配車の自動確定",
+    "相手先マスタの更新"
+  ],
+  "today": "2026-04-01",
+  "case": {
+    "store": "delivery_orders",
+    "label": "配送指示",
+    "id": "order_id"
+  },
+  "stores": {
+    "delivery_orders": {
+      "file": "delivery_orders.csv",
+      "label": "配送指示",
+      "kind": "構造化",
+      "system_of_record": "荷主から受け取る出荷データ",
+      "sensitivity": "取引先の秘密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "order_id"
+      ],
+      "columns": {
+        "order_id": "配送指示番号",
+        "shipper": "荷主コード",
+        "dest_code": "荷主の納品先コード",
+        "dest_name": "荷主の納品先名",
+        "deliver_on": "納品日",
+        "packages": "個口数",
+        "status": "状態（受付／完了）",
+        "result": "完了した案件で担当者が確定した結論（受付中は空欄）"
+      }
+    },
+    "code_map": {
+      "file": "code_map.csv",
+      "label": "拠点コードの対応表",
+      "kind": "構造化",
+      "system_of_record": "このアプリが正本（版と確認者を記録）",
+      "sensitivity": "社内",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "shipper",
+        "dest_code"
+      ],
+      "columns": {
+        "shipper": "荷主コード",
+        "dest_code": "荷主の納品先コード",
+        "site_id": "自社拠点ID",
+        "verified_by": "確認者コード",
+        "verified_on": "確認日"
+      }
+    },
+    "sites": {
+      "file": "sites.csv",
+      "label": "自社の拠点マスタ",
+      "kind": "構造化",
+      "system_of_record": "配車システム",
+      "sensitivity": "社内",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "site_id"
+      ],
+      "columns": {
+        "site_id": "自社拠点ID",
+        "site_name": "拠点名",
+        "address": "住所",
+        "status": "状態（稼働／移転／閉鎖）",
+        "max_packages": "1回に受け入れられる個口数"
+      }
+    },
+    "messages": {
+      "file": "messages.jsonl",
+      "label": "荷主・ドライバーからの連絡",
+      "kind": "非構造化",
+      "system_of_record": "メール・チャット・現場メモ",
+      "sensitivity": "社内（本文に個人情報が入りうる）",
+      "production_iq": "Work IQ",
+      "key": [
+        "message_id"
+      ],
+      "columns": {
+        "message_id": "メッセージ番号",
+        "case_id": "対象の案件",
+        "channel": "経路",
+        "sent_at": "送信日時",
+        "from_role": "送信者の役割",
+        "body": "本文"
+      }
+    },
+    "rules_doc": {
+      "file": "rules.md",
+      "label": "確認ルール（規程）",
+      "kind": "非構造化",
+      "system_of_record": "SharePoint の規程サイト",
+      "sensitivity": "社内",
+      "production_iq": "Foundry IQ",
+      "key": [
+        "rule_id"
+      ],
+      "columns": {}
+    }
+  },
+  "facts": [
+    {
+      "name": "map_found",
+      "label": "対応表にある",
+      "op": "found",
+      "store": "code_map",
+      "match": {
+        "shipper": "shipper",
+        "dest_code": "dest_code"
+      }
+    },
+    {
+      "name": "map_unverified",
+      "label": "対応表の確認者が空欄",
+      "op": "blank",
+      "a": "code_map.verified_by"
+    },
+    {
+      "name": "site_found",
+      "label": "自社の拠点がある",
+      "op": "found",
+      "store": "sites",
+      "match": {
+        "site_id": "code_map.site_id"
+      }
+    },
+    {
+      "name": "site_status",
+      "label": "拠点の状態",
+      "op": "value",
+      "a": "sites.status"
+    },
+    {
+      "name": "over_capacity",
+      "label": "受け入れ上限を超えた個口数",
+      "op": "diff",
+      "a": "packages",
+      "b": "sites.max_packages"
+    }
+  ],
+  "text_facts": [
+    {
+      "name": "destination_changed",
+      "question": "本文は、この配送の納品先を別の場所に変えると伝えているか。",
+      "true": "納品先・届け先の変更を伝えている",
+      "false": "変更なし、時刻だけの変更、または次回以降の話"
+    },
+    {
+      "name": "vehicle_restricted",
+      "question": "本文は、納品先に車両の大きさ・高さ・進入時間の制限があると述べているか。",
+      "true": "大型車不可・高さ制限・時間帯の進入禁止など",
+      "false": "制限なし、または荷物の取扱いだけの話"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "condition": "納品先を変えるという連絡がある",
+      "when": [
+        [
+          "destination_changed",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "新しい納品先を荷主に確認する",
+      "owner": "事務担当",
+      "due_hours": 2
+    },
+    {
+      "id": "R2",
+      "condition": "対応表にない納品先コード",
+      "when": [
+        [
+          "map_found",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "名寄せ：人が拠点を確定する",
+      "owner": "事務担当",
+      "due_hours": 4
+    },
+    {
+      "id": "R3",
+      "condition": "対応表の候補が、まだ人に確認されていない",
+      "when": [
+        [
+          "map_unverified",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "名寄せの候補を確認する",
+      "owner": "事務担当",
+      "due_hours": 4
+    },
+    {
+      "id": "R4",
+      "condition": "拠点が移転または閉鎖している",
+      "when": [
+        [
+          "site_status",
+          "in",
+          [
+            "移転",
+            "閉鎖"
+          ]
+        ]
+      ],
+      "outcome": "現在の納品先を荷主に確認する",
+      "owner": "事務担当",
+      "due_hours": 2
+    },
+    {
+      "id": "R5",
+      "condition": "車両の制限があるという記述がある",
+      "when": [
+        [
+          "vehicle_restricted",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "車両の割り当てを見直す",
+      "owner": "配車担当",
+      "due_hours": 4
+    },
+    {
+      "id": "R6",
+      "condition": "拠点の受け入れ上限を超えている",
+      "when": [
+        [
+          "over_capacity",
+          ">",
+          0
+        ]
+      ],
+      "outcome": "分割納品を調整する",
+      "owner": "配車担当",
+      "due_hours": 8
+    },
+    {
+      "id": "R9",
+      "condition": "上のどれにも当てはまらない",
+      "when": [],
+      "outcome": "拠点が確定している",
+      "owner": "配車担当",
+      "due_hours": 24
+    }
+  ],
+  "web_iq": {
+    "when_rules": [
+      "R5"
+    ],
+    "query": "特殊車両 通行 制限 大型車 国土交通省",
+    "slots": {},
+    "sites": [
+      "mlit.go.jp"
+    ],
+    "why": "通行制限の制度は公的機関の公表資料が正本（荷主名・住所は送らない）"
+  },
+  "work_iq_note": null
+}

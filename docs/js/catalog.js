@@ -10,6 +10,7 @@ const META = [
   { dir: "データ分析", kind: "persona", role: "データアナリスト", icon: "📊", color: "#58a6ff", desc: "アンケート分析・データのマージ・分類モデル作成・データソース洗い出しのPrompt。", start: "README.md" },
   { dir: "Security", kind: "persona", role: "セキュリティ担当", icon: "🛡️", color: "#e5484d", desc: "Prompt Injection / Leaking などAI固有のリスクとその緩和策。" },
   { dir: "日々のタスク", kind: "topic", icon: "✅", color: "#3fb950", desc: "タスクの振り返り・漏れチェック・次にやることの洗い出し・メール分析。", start: "README.md" },
+  { dir: "業務分析", kind: "topic", icon: "🔎", color: "#58a6ff", desc: "MyWorkHack で日常業務を棚卸しし、プロンプト化・アプリ開発・AI エージェント開発につなげる。", start: "README.md" },
   { dir: "リソースマネジメント", kind: "topic", icon: "⏱️", color: "#00b7c3", desc: "自分の時間の使い方や、案件・プロジェクトの進捗状況を把握するPrompt。", start: "README.md" },
   { dir: "管理業務", kind: "topic", icon: "🗂️", color: "#7f85f5", desc: "案件(Lead)や部署横断のプロジェクトを、メール・チャット・会議の記録から管理するPrompt。", start: "README.md" },
   { dir: "会議", kind: "topic", icon: "🗣️", color: "#7f85f5", desc: "議事録作成、ディスカッション、顧客ヒアリング中の情報整理。" },
@@ -51,7 +52,7 @@ const allMeta = [
 export const GROUPS = [
   { id: "role", icon: "👤", name: "職種から探す", hint: "自分の仕事に近いものから", dirs: ["Software Engineer", "営業", "管理職", "人事", "教育", "行政", "データ分析", "Security"],
     rpg: { place: "ロールの王国", kind: "castle", king: "ロールおう" } },
-  { id: "work", icon: "✅", name: "仕事の進め方から探す", hint: "日々の業務シーンから", dirs: ["日々のタスク", "リソースマネジメント", "管理業務", "会議", "音声入力", "ビジネス戦略や分析", "数理最適化問題"],
+  { id: "work", icon: "✅", name: "仕事の進め方から探す", hint: "日々の業務シーンから", dirs: ["日々のタスク", "業務分析", "リソースマネジメント", "管理業務", "会議", "音声入力", "ビジネス戦略や分析", "数理最適化問題"],
     rpg: { place: "ギョウムの街", kind: "town", king: "まちちょう" } },
   { id: "make", icon: "🛠️", name: "つくる・自動化する", hint: "文書・画像・コード・Agentを作る", dirs: ["Agent", "文書・画像作成", "DALL-E", "Code Interpreter"],
     rpg: { place: "ソウゾウの城", kind: "castle", king: "ソウゾウおう" } },

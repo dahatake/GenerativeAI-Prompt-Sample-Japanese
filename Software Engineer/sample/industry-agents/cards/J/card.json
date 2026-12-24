@@ -1,0 +1,257 @@
+{
+  "card": "J",
+  "plugin_name": "evidence-check",
+  "industry": "金融業、保険業",
+  "title": "案件ごとに必要な証跡がそろっているかを確かめる",
+  "question": "この証跡は、案件の種類に必要なもので、有効か。",
+  "users": [
+    "審査担当",
+    "内部監査担当"
+  ],
+  "out_of_scope": [
+    "審査の判断",
+    "取引",
+    "顧客への通知"
+  ],
+  "today": "2026-04-01",
+  "case": {
+    "store": "evidence",
+    "label": "証跡の提出記録",
+    "id": "submission_id"
+  },
+  "stores": {
+    "evidence": {
+      "file": "evidence.csv",
+      "label": "証跡の提出記録",
+      "kind": "構造化",
+      "system_of_record": "文書管理システム",
+      "sensitivity": "機密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "submission_id"
+      ],
+      "columns": {
+        "submission_id": "提出番号",
+        "case_no": "案件番号",
+        "evidence_type": "証跡の種類",
+        "doc_case_no": "書類に書かれた案件番号",
+        "version": "版",
+        "submitted_on": "提出日",
+        "issued_on": "発行日",
+        "status": "状態（受付／完了）",
+        "result": "完了した案件で担当者が確定した結論（受付中は空欄）"
+      }
+    },
+    "cases": {
+      "file": "cases.csv",
+      "label": "審査案件",
+      "kind": "構造化",
+      "system_of_record": "審査システム",
+      "sensitivity": "機密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "case_no"
+      ],
+      "columns": {
+        "case_no": "案件番号",
+        "case_type": "案件の種類",
+        "opened_on": "受付日",
+        "branch": "担当店"
+      }
+    },
+    "requirements": {
+      "file": "requirements.csv",
+      "label": "案件の種類ごとの必須証跡",
+      "kind": "構造化",
+      "system_of_record": "審査基準（事業部門が正本）",
+      "sensitivity": "社内",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "case_type",
+        "evidence_type"
+      ],
+      "columns": {
+        "case_type": "案件の種類",
+        "evidence_type": "証跡の種類",
+        "max_age_days": "発行からの有効日数"
+      }
+    },
+    "messages": {
+      "file": "messages.jsonl",
+      "label": "審査担当の確認メモ",
+      "kind": "非構造化",
+      "system_of_record": "メール・チャット・現場メモ",
+      "sensitivity": "社内（本文に個人情報が入りうる）",
+      "production_iq": "Work IQ",
+      "key": [
+        "message_id"
+      ],
+      "columns": {
+        "message_id": "メッセージ番号",
+        "case_id": "対象の案件",
+        "channel": "経路",
+        "sent_at": "送信日時",
+        "from_role": "送信者の役割",
+        "body": "本文"
+      }
+    },
+    "rules_doc": {
+      "file": "rules.md",
+      "label": "確認ルール（規程）",
+      "kind": "非構造化",
+      "system_of_record": "SharePoint の規程サイト",
+      "sensitivity": "社内",
+      "production_iq": "Foundry IQ",
+      "key": [
+        "rule_id"
+      ],
+      "columns": {}
+    }
+  },
+  "facts": [
+    {
+      "name": "case_found",
+      "label": "案件がある",
+      "op": "found",
+      "store": "cases",
+      "match": {
+        "case_no": "case_no"
+      }
+    },
+    {
+      "name": "same_case",
+      "label": "書類の案件番号と一致する",
+      "op": "same",
+      "a": "case_no",
+      "b": "doc_case_no"
+    },
+    {
+      "name": "requirement_found",
+      "label": "その案件に必要な証跡の種類である",
+      "op": "found",
+      "store": "requirements",
+      "match": {
+        "case_type": "cases.case_type",
+        "evidence_type": "evidence_type"
+      }
+    },
+    {
+      "name": "over_age_days",
+      "label": "有効日数を過ぎた日数",
+      "op": "days",
+      "a": "issued_on",
+      "b": "submitted_on",
+      "minus": "requirements.max_age_days"
+    }
+  ],
+  "text_facts": [
+    {
+      "name": "identity_mismatch",
+      "question": "本文は、書類の氏名・住所・生年月日が申込内容と食い違うと述べているか。",
+      "true": "氏名・住所などの不一致を指摘している",
+      "false": "一致を確認した、または表記の好みの話"
+    },
+    {
+      "name": "illegible",
+      "question": "本文は、書類が不鮮明・欠けているなどで読み取れない箇所があると述べているか。",
+      "true": "読めない・写っていない・ページが足りない",
+      "false": "読み取れた、または別の書類の話"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "condition": "案件番号が審査システムにない",
+      "when": [
+        [
+          "case_found",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "案件を特定する",
+      "owner": "審査担当",
+      "due_hours": 8
+    },
+    {
+      "id": "R2",
+      "condition": "書類に書かれた案件番号が違う",
+      "when": [
+        [
+          "same_case",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "別案件への誤登録の疑い：登録先を確認する",
+      "owner": "審査担当",
+      "due_hours": 4
+    },
+    {
+      "id": "R3",
+      "condition": "氏名・住所などの食い違いの記述がある",
+      "when": [
+        [
+          "identity_mismatch",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "本人確認の担当に回す",
+      "owner": "審査担当",
+      "due_hours": 4
+    },
+    {
+      "id": "R4",
+      "condition": "その案件に必要な種類の証跡ではない",
+      "when": [
+        [
+          "requirement_found",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "必要な証跡に当たるかを確認する",
+      "owner": "審査担当",
+      "due_hours": 24
+    },
+    {
+      "id": "R5",
+      "condition": "読み取れない箇所があるという記述がある",
+      "when": [
+        [
+          "illegible",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "再提出が必要かを確認する",
+      "owner": "審査担当",
+      "due_hours": 24
+    },
+    {
+      "id": "R6",
+      "condition": "発行から有効日数を過ぎている",
+      "when": [
+        [
+          "over_age_days",
+          ">",
+          0
+        ]
+      ],
+      "outcome": "期限切れ：新しい証跡が必要",
+      "owner": "審査担当",
+      "due_hours": 24
+    },
+    {
+      "id": "R9",
+      "condition": "上のどれにも当てはまらない",
+      "when": [],
+      "outcome": "証跡は有効",
+      "owner": "審査担当",
+      "due_hours": 72
+    }
+  ],
+  "web_iq": null,
+  "work_iq_note": null
+}

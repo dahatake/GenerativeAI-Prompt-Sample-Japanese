@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json",
+  "hooks": {
+    "PreToolUse": [
+      { "command": "node", "args": ["${PLUGIN_ROOT}/hooks/guard-azure.mjs"] }
+    ]
+  }
+}

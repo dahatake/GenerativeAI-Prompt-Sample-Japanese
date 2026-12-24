@@ -5,8 +5,7 @@
       { "command": "node", "args": ["${PLUGIN_ROOT}/hooks/block-pii.mjs"] }
     ],
     "PreToolUse": [
-      { "command": "node", "args": ["${PLUGIN_ROOT}/hooks/deny-write.mjs"] },
-      { "command": "node", "args": ["${PLUGIN_ROOT}/hooks/deny-web-egress.mjs"] }
+      { "command": "node", "args": ["${PLUGIN_ROOT}/hooks/deny-write.mjs"] }
     ],
     "PostToolUse": [
       { "command": "node", "args": ["${PLUGIN_ROOT}/hooks/flag-injection.mjs"] }

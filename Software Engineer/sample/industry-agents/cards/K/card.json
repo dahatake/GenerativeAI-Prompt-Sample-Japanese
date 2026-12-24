@@ -1,0 +1,274 @@
+{
+  "card": "K",
+  "plugin_name": "e-delivery-check",
+  "industry": "不動産業、物品賃貸業",
+  "title": "書面の電子交付の承諾と版を確かめる",
+  "question": "この交付は、承諾を得た後に、最新の版で行われたか。",
+  "users": [
+    "契約担当者"
+  ],
+  "out_of_scope": [
+    "法的な有効性の判断（専門家が行う）",
+    "相手方への自動送信"
+  ],
+  "today": "2026-04-01",
+  "case": {
+    "store": "deliveries",
+    "label": "書面の交付記録",
+    "id": "delivery_id"
+  },
+  "stores": {
+    "deliveries": {
+      "file": "deliveries.csv",
+      "label": "書面の交付記録",
+      "kind": "構造化",
+      "system_of_record": "電子交付サービスの記録",
+      "sensitivity": "取引先の秘密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "delivery_id"
+      ],
+      "columns": {
+        "delivery_id": "交付番号",
+        "contract_id": "契約案件ID",
+        "doc_type": "書面の種類",
+        "version": "交付した版",
+        "delivered_on": "交付日",
+        "method": "方法（電子／紙）",
+        "status": "状態（受付／完了）",
+        "result": "完了した案件で担当者が確定した結論（受付中は空欄）"
+      }
+    },
+    "contracts": {
+      "file": "contracts.csv",
+      "label": "契約案件と承諾の記録",
+      "kind": "構造化",
+      "system_of_record": "契約管理システム",
+      "sensitivity": "取引先の秘密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "contract_id"
+      ],
+      "columns": {
+        "contract_id": "契約案件ID",
+        "property_code": "物件コード",
+        "party_code": "相手方コード",
+        "consent_on": "電子交付の承諾日",
+        "staff": "担当者コード"
+      }
+    },
+    "documents": {
+      "file": "documents.csv",
+      "label": "書面の版",
+      "kind": "構造化",
+      "system_of_record": "文書管理",
+      "sensitivity": "社内",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "doc_type"
+      ],
+      "columns": {
+        "doc_type": "書面の種類",
+        "current_version": "最新の版",
+        "effective_from": "適用日"
+      }
+    },
+    "messages": {
+      "file": "messages.jsonl",
+      "label": "相手方とのメール・電話メモ",
+      "kind": "非構造化",
+      "system_of_record": "メール・チャット・現場メモ",
+      "sensitivity": "社内（本文に個人情報が入りうる）",
+      "production_iq": "Work IQ",
+      "key": [
+        "message_id"
+      ],
+      "columns": {
+        "message_id": "メッセージ番号",
+        "case_id": "対象の案件",
+        "channel": "経路",
+        "sent_at": "送信日時",
+        "from_role": "送信者の役割",
+        "body": "本文"
+      }
+    },
+    "rules_doc": {
+      "file": "rules.md",
+      "label": "確認ルール（規程）",
+      "kind": "非構造化",
+      "system_of_record": "SharePoint の規程サイト",
+      "sensitivity": "社内",
+      "production_iq": "Foundry IQ",
+      "key": [
+        "rule_id"
+      ],
+      "columns": {}
+    }
+  },
+  "facts": [
+    {
+      "name": "contract_found",
+      "label": "契約案件がある",
+      "op": "found",
+      "store": "contracts",
+      "match": {
+        "contract_id": "contract_id"
+      }
+    },
+    {
+      "name": "method",
+      "label": "交付の方法",
+      "op": "value",
+      "a": "method"
+    },
+    {
+      "name": "consent_blank",
+      "label": "承諾日が空欄",
+      "op": "blank",
+      "a": "contracts.consent_on"
+    },
+    {
+      "name": "days_after_consent",
+      "label": "承諾日から交付日までの日数",
+      "op": "days",
+      "a": "contracts.consent_on",
+      "b": "delivered_on"
+    },
+    {
+      "name": "doc_found",
+      "label": "書面の種類が文書管理にある",
+      "op": "found",
+      "store": "documents",
+      "match": {
+        "doc_type": "doc_type"
+      }
+    },
+    {
+      "name": "is_current_version",
+      "label": "最新の版と同じ",
+      "op": "same",
+      "a": "version",
+      "b": "documents.current_version"
+    }
+  ],
+  "text_facts": [
+    {
+      "name": "consent_withdrawn",
+      "question": "本文は、相手方が電子での交付をやめて紙を希望すると伝えているか。",
+      "true": "承諾の撤回・紙での交付の希望を伝えている",
+      "false": "電子でよい、または控えの紙も欲しいだけ"
+    },
+    {
+      "name": "unanswered_question",
+      "question": "本文は、書面の内容について未回答の質問が残っていると述べているか。",
+      "true": "契約内容への質問があり、まだ回答していない",
+      "false": "質問は回答済み、または日程だけの相談"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "condition": "契約案件がない",
+      "when": [
+        [
+          "contract_found",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "契約案件を特定する",
+      "owner": "契約担当者",
+      "due_hours": 8
+    },
+    {
+      "id": "R2",
+      "condition": "電子交付の承諾を撤回し、紙を希望するという記述がある",
+      "when": [
+        [
+          "consent_withdrawn",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "電子交付を止め、紙で交付する",
+      "owner": "契約担当者",
+      "due_hours": 4
+    },
+    {
+      "id": "R3",
+      "condition": "電子で交付したが、承諾の記録がない",
+      "when": [
+        [
+          "method",
+          "==",
+          "電子"
+        ],
+        [
+          "consent_blank",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "承諾の記録を確認する",
+      "owner": "契約担当者",
+      "due_hours": 4
+    },
+    {
+      "id": "R4",
+      "condition": "承諾日より前に電子で交付している",
+      "when": [
+        [
+          "method",
+          "==",
+          "電子"
+        ],
+        [
+          "days_after_consent",
+          "<",
+          0
+        ]
+      ],
+      "outcome": "承諾前の交付：扱いを責任者に確認する",
+      "owner": "契約の責任者",
+      "due_hours": 4
+    },
+    {
+      "id": "R5",
+      "condition": "交付した版が最新ではない",
+      "when": [
+        [
+          "is_current_version",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "旧版の交付：最新の版で交付し直すか確認する",
+      "owner": "契約担当者",
+      "due_hours": 8
+    },
+    {
+      "id": "R6",
+      "condition": "書面の内容に未回答の質問が残っている",
+      "when": [
+        [
+          "unanswered_question",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "質問に回答してから次に進む",
+      "owner": "契約担当者",
+      "due_hours": 24
+    },
+    {
+      "id": "R9",
+      "condition": "上のどれにも当てはまらない",
+      "when": [],
+      "outcome": "承諾と版を確認済み",
+      "owner": "契約担当者",
+      "due_hours": 72
+    }
+  ],
+  "web_iq": null,
+  "work_iq_note": null
+}

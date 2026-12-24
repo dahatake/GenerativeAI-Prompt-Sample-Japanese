@@ -156,16 +156,6 @@
       "refresh": "リアルタイム",
       "sensitivity": "個人・機密を含む",
       "agent_access": "Work IQ（本人の権限でのみ。エージェントにコピーしない）"
-    },
-    "public_safety_info": {
-      "format": "Web IQ（REST / MCP）",
-      "kind": "外部 / 公的機関の公開情報（リコール・事故・注意喚起）",
-      "system_of_record": "各公的機関のサイト（Web IQ は Bing のインデックスから該当箇所と出典を返す）",
-      "refresh": "検索時点（crawledAt を出典に残す）",
-      "sensitivity": "公開",
-      "agent_access": "search_public_safety_info（R01 のときだけ。結果は参考情報で、決定表の入力にしない）",
-      "allowed_sites": ["caa.go.jp", "nite.go.jp", "mhlw.go.jp", "pmda.go.jp", "meti.go.jp", "maff.go.jp", "kokusen.go.jp"],
-      "egress_policy": "社外に送るのは products.product_name の一般名（括弧書き・容量を除く）と固定語だけ。claims.description・customer_id・order_id・store_id は送らない。汎用の Web 検索ツールはフック deny-web-egress で止める"
     }
   }
 }

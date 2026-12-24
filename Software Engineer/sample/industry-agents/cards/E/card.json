@@ -1,0 +1,328 @@
+{
+  "card": "E",
+  "plugin_name": "drawing-order-check",
+  "industry": "製造業",
+  "title": "CAD を部門共通のキャンバスにして、図面・BOM・手配をつなぐ",
+  "question": "この手配依頼は、最新の図面の改訂・配置・部品と合っているか。",
+  "users": [
+    "営業",
+    "設計",
+    "調達",
+    "在庫の担当者"
+  ],
+  "out_of_scope": [
+    "CAD 原本の編集",
+    "発注の自動登録"
+  ],
+  "today": "2026-04-01",
+  "case": {
+    "store": "part_requests",
+    "label": "部品の手配依頼",
+    "id": "request_id"
+  },
+  "stores": {
+    "part_requests": {
+      "file": "part_requests.csv",
+      "label": "部品の手配依頼",
+      "kind": "構造化",
+      "system_of_record": "案件・タスク管理",
+      "sensitivity": "社内",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "request_id"
+      ],
+      "columns": {
+        "request_id": "依頼番号",
+        "drawing_id": "図面ID",
+        "rev": "改訂",
+        "placement_id": "配置ID",
+        "part_no": "部品番号",
+        "qty": "数量",
+        "due_on": "納期",
+        "requested_by": "依頼部門",
+        "status": "状態（受付／完了）",
+        "result": "完了した案件で担当者が確定した結論（受付中は空欄）"
+      }
+    },
+    "drawings": {
+      "file": "drawings.csv",
+      "label": "図面の改訂",
+      "kind": "構造化",
+      "system_of_record": "PDM/PLM",
+      "sensitivity": "社外秘",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "drawing_id"
+      ],
+      "columns": {
+        "drawing_id": "図面ID",
+        "title": "図面名",
+        "current_rev": "最新の改訂",
+        "released_on": "出図日"
+      }
+    },
+    "bom": {
+      "file": "bom.csv",
+      "label": "設計BOM（配置ごと）",
+      "kind": "構造化",
+      "system_of_record": "PLM",
+      "sensitivity": "社外秘",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "drawing_id",
+        "rev",
+        "placement_id"
+      ],
+      "columns": {
+        "drawing_id": "図面ID",
+        "rev": "改訂",
+        "placement_id": "配置ID",
+        "part_no": "部品番号",
+        "team": "担当チーム"
+      }
+    },
+    "stock": {
+      "file": "stock.csv",
+      "label": "在庫と調達リードタイム",
+      "kind": "構造化",
+      "system_of_record": "ERP",
+      "sensitivity": "社内",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "part_no"
+      ],
+      "columns": {
+        "part_no": "部品番号",
+        "part_name": "部品名",
+        "on_hand": "引当可能な在庫",
+        "lead_days": "調達リードタイム(日)"
+      }
+    },
+    "messages": {
+      "file": "messages.jsonl",
+      "label": "部門間のメールと指示書のメモ",
+      "kind": "非構造化",
+      "system_of_record": "メール・チャット・現場メモ",
+      "sensitivity": "社内（本文に個人情報が入りうる）",
+      "production_iq": "Work IQ",
+      "key": [
+        "message_id"
+      ],
+      "columns": {
+        "message_id": "メッセージ番号",
+        "case_id": "対象の案件",
+        "channel": "経路",
+        "sent_at": "送信日時",
+        "from_role": "送信者の役割",
+        "body": "本文"
+      }
+    },
+    "rules_doc": {
+      "file": "rules.md",
+      "label": "確認ルール（規程）",
+      "kind": "非構造化",
+      "system_of_record": "SharePoint の規程サイト",
+      "sensitivity": "社内",
+      "production_iq": "Foundry IQ",
+      "key": [
+        "rule_id"
+      ],
+      "columns": {}
+    }
+  },
+  "facts": [
+    {
+      "name": "rev_blank",
+      "label": "改訂が空欄",
+      "op": "blank",
+      "a": "rev"
+    },
+    {
+      "name": "drawing_found",
+      "label": "図面がある",
+      "op": "found",
+      "store": "drawings",
+      "match": {
+        "drawing_id": "drawing_id"
+      }
+    },
+    {
+      "name": "is_current_rev",
+      "label": "最新の改訂と同じ",
+      "op": "same",
+      "a": "rev",
+      "b": "drawings.current_rev"
+    },
+    {
+      "name": "bom_found",
+      "label": "その改訂・配置がBOMにある",
+      "op": "found",
+      "store": "bom",
+      "match": {
+        "drawing_id": "drawing_id",
+        "rev": "rev",
+        "placement_id": "placement_id"
+      }
+    },
+    {
+      "name": "same_part",
+      "label": "BOMの部品番号と同じ",
+      "op": "same",
+      "a": "part_no",
+      "b": "bom.part_no"
+    },
+    {
+      "name": "stock_found",
+      "label": "部品の在庫情報がある",
+      "op": "found",
+      "store": "stock",
+      "match": {
+        "part_no": "part_no"
+      }
+    },
+    {
+      "name": "stock_after",
+      "label": "手配後の在庫",
+      "op": "diff",
+      "a": "stock.on_hand",
+      "b": "qty"
+    },
+    {
+      "name": "slack_days",
+      "label": "納期までの日数からリードタイムを引いた余裕(日)",
+      "op": "days",
+      "a": "@today",
+      "b": "due_on",
+      "minus": "stock.lead_days"
+    }
+  ],
+  "text_facts": [
+    {
+      "name": "substitute_requested",
+      "question": "本文は、指定の部品の代わりに別の部品を使いたいと依頼しているか。",
+      "true": "代替品・別メーカー品・別寸法への変更を依頼している",
+      "false": "指定どおりでよい、または過去の代替の話"
+    },
+    {
+      "name": "drawing_question",
+      "question": "本文は、図面の寸法・公差・指示に疑義があり、設計の回答を待っていると述べているか。",
+      "true": "図面の内容に疑問があり、未回答である",
+      "false": "疑問は解決済み、または図面に触れていない"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "condition": "改訂が空欄",
+      "when": [
+        [
+          "rev_blank",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "未照合：図面の改訂を確認する",
+      "owner": "依頼部門",
+      "due_hours": 8
+    },
+    {
+      "id": "R2",
+      "condition": "図面がない、または最新の改訂ではない",
+      "when": [
+        [
+          "is_current_rev",
+          "!=",
+          true
+        ]
+      ],
+      "outcome": "旧版の参照：最新の改訂で依頼し直す",
+      "owner": "依頼部門",
+      "due_hours": 8
+    },
+    {
+      "id": "R3",
+      "condition": "その配置がBOMにない、または部品番号がBOMと違う",
+      "when": [
+        [
+          "same_part",
+          "!=",
+          true
+        ]
+      ],
+      "outcome": "配置と部品の組を確認する",
+      "owner": "設計",
+      "due_hours": 8
+    },
+    {
+      "id": "R4",
+      "condition": "図面の内容に疑義があり、未回答だという記述がある",
+      "when": [
+        [
+          "drawing_question",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "設計の回答を待つ",
+      "owner": "設計",
+      "due_hours": 8
+    },
+    {
+      "id": "R5",
+      "condition": "代替品の依頼がある",
+      "when": [
+        [
+          "substitute_requested",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "代替の可否を設計が判断する",
+      "owner": "設計",
+      "due_hours": 24
+    },
+    {
+      "id": "R6",
+      "condition": "在庫が足りず、リードタイムを引くと納期に間に合わない",
+      "when": [
+        [
+          "stock_after",
+          "<",
+          0
+        ],
+        [
+          "slack_days",
+          "<",
+          0
+        ]
+      ],
+      "outcome": "納期の調整が必要",
+      "owner": "調達",
+      "due_hours": 4
+    },
+    {
+      "id": "R7",
+      "condition": "在庫が足りない",
+      "when": [
+        [
+          "stock_after",
+          "<",
+          0
+        ]
+      ],
+      "outcome": "調達チームが手配する",
+      "owner": "調達",
+      "due_hours": 24
+    },
+    {
+      "id": "R9",
+      "condition": "上のどれにも当てはまらない",
+      "when": [],
+      "outcome": "在庫チームが引き当てる",
+      "owner": "在庫",
+      "due_hours": 24
+    }
+  ],
+  "web_iq": null,
+  "work_iq_note": null
+}

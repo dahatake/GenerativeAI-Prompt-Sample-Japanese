@@ -1,0 +1,299 @@
+{
+  "card": "Q",
+  "plugin_name": "shipment-lot-check",
+  "industry": "複合サービス事業",
+  "title": "協同組合をまたいで出荷ロットと選果結果を照合する",
+  "question": "この選果結果は、どの組合の・どの生産者の・どのロットのものか。精算に回せるか。",
+  "users": [
+    "施設の事務担当",
+    "各組合の精算担当"
+  ],
+  "out_of_scope": [
+    "精算の確定",
+    "生産者への通知"
+  ],
+  "today": "2026-04-01",
+  "case": {
+    "store": "grading_results",
+    "label": "選果結果",
+    "id": "result_id"
+  },
+  "stores": {
+    "grading_results": {
+      "file": "grading_results.csv",
+      "label": "選果結果",
+      "kind": "構造化",
+      "system_of_record": "共同選果施設のシステム",
+      "sensitivity": "取引先の秘密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "result_id"
+      ],
+      "columns": {
+        "result_id": "選果番号",
+        "coop_code": "組合コード",
+        "lot_no": "ロット番号",
+        "grower_ref": "記録された生産者ID",
+        "grade": "組合の等級コード",
+        "kg": "重量(kg)",
+        "graded_on": "選果日",
+        "status": "状態（受付／完了）",
+        "result": "完了した案件で担当者が確定した結論（受付中は空欄）"
+      }
+    },
+    "lots": {
+      "file": "lots.csv",
+      "label": "出荷ロット",
+      "kind": "構造化",
+      "system_of_record": "各組合の販売システム",
+      "sensitivity": "取引先の秘密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "coop_code",
+        "lot_no"
+      ],
+      "columns": {
+        "coop_code": "組合コード",
+        "lot_no": "ロット番号",
+        "grower_id": "生産者ID",
+        "shipped_on": "出荷日",
+        "kg": "出荷重量(kg)"
+      }
+    },
+    "grade_map": {
+      "file": "grade_map.csv",
+      "label": "等級コードの対応表",
+      "kind": "構造化",
+      "system_of_record": "このアプリが正本（版管理）",
+      "sensitivity": "社内",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "coop_code",
+        "grade"
+      ],
+      "columns": {
+        "coop_code": "組合コード",
+        "grade": "組合の等級コード",
+        "common_grade": "共通の等級"
+      }
+    },
+    "settled": {
+      "file": "settled.csv",
+      "label": "精算に回した選果結果",
+      "kind": "構造化",
+      "system_of_record": "各組合の精算システム",
+      "sensitivity": "取引先の秘密",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "coop_code",
+        "lot_no"
+      ],
+      "columns": {
+        "coop_code": "組合コード",
+        "lot_no": "ロット番号",
+        "settled_on": "精算へ回した日"
+      }
+    },
+    "messages": {
+      "file": "messages.jsonl",
+      "label": "施設・組合の連絡メモ",
+      "kind": "非構造化",
+      "system_of_record": "メール・チャット・現場メモ",
+      "sensitivity": "社内（本文に個人情報が入りうる）",
+      "production_iq": "Work IQ",
+      "key": [
+        "message_id"
+      ],
+      "columns": {
+        "message_id": "メッセージ番号",
+        "case_id": "対象の案件",
+        "channel": "経路",
+        "sent_at": "送信日時",
+        "from_role": "送信者の役割",
+        "body": "本文"
+      }
+    },
+    "rules_doc": {
+      "file": "rules.md",
+      "label": "確認ルール（規程）",
+      "kind": "非構造化",
+      "system_of_record": "SharePoint の規程サイト",
+      "sensitivity": "社内",
+      "production_iq": "Foundry IQ",
+      "key": [
+        "rule_id"
+      ],
+      "columns": {}
+    }
+  },
+  "facts": [
+    {
+      "name": "lot_found",
+      "label": "出荷ロットがある",
+      "op": "found",
+      "store": "lots",
+      "match": {
+        "coop_code": "coop_code",
+        "lot_no": "lot_no"
+      }
+    },
+    {
+      "name": "already_settled",
+      "label": "同じロットが精算済み",
+      "op": "found",
+      "store": "settled",
+      "match": {
+        "coop_code": "coop_code",
+        "lot_no": "lot_no"
+      }
+    },
+    {
+      "name": "same_grower",
+      "label": "生産者がロットと同じ",
+      "op": "same",
+      "a": "grower_ref",
+      "b": "lots.grower_id"
+    },
+    {
+      "name": "grade_found",
+      "label": "等級を共通の等級に対応できる",
+      "op": "found",
+      "store": "grade_map",
+      "match": {
+        "coop_code": "coop_code",
+        "grade": "grade"
+      }
+    },
+    {
+      "name": "weight_gap_pct",
+      "label": "出荷と選果の重量の差(%)",
+      "op": "pct",
+      "a": "kg",
+      "b": "lots.kg"
+    }
+  ],
+  "text_facts": [
+    {
+      "name": "lot_split",
+      "question": "本文は、このロットを複数に分けて出荷・選果したと述べているか。",
+      "true": "ロットの分割・一部だけの選果を伝えている",
+      "false": "分けていない、または次回の予定"
+    },
+    {
+      "name": "damage_claim",
+      "question": "本文は、傷み・腐敗・水濡れなどの損傷があると述べているか。",
+      "true": "荷の損傷・品質の低下を伝えている",
+      "false": "状態は良好、または天候の話だけ"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "condition": "出荷ロットがない",
+      "when": [
+        [
+          "lot_found",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "未照合：ロットを特定する",
+      "owner": "施設の事務担当",
+      "due_hours": 24
+    },
+    {
+      "id": "R2",
+      "condition": "同じロットがすでに精算に回っている",
+      "when": [
+        [
+          "already_settled",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "二重計上の疑い：精算担当が確認する",
+      "owner": "精算担当",
+      "due_hours": 4
+    },
+    {
+      "id": "R3",
+      "condition": "生産者がロットの記録と違う",
+      "when": [
+        [
+          "same_grower",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "生産者を確認する",
+      "owner": "施設の事務担当",
+      "due_hours": 8
+    },
+    {
+      "id": "R4",
+      "condition": "ロットを分けたという記述がある",
+      "when": [
+        [
+          "lot_split",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "分割した残りの選果結果とまとめる",
+      "owner": "施設の事務担当",
+      "due_hours": 24
+    },
+    {
+      "id": "R5",
+      "condition": "等級を共通の等級に対応できない",
+      "when": [
+        [
+          "grade_found",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "等級コードの対応を決める",
+      "owner": "精算担当",
+      "due_hours": 24
+    },
+    {
+      "id": "R6",
+      "condition": "荷の損傷の記述がある",
+      "when": [
+        [
+          "damage_claim",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "損傷の扱いを組合と決める",
+      "owner": "精算担当",
+      "due_hours": 8
+    },
+    {
+      "id": "R7",
+      "condition": "出荷と選果の重量の差が5%を超える",
+      "when": [
+        [
+          "weight_gap_pct",
+          ">",
+          5
+        ]
+      ],
+      "outcome": "重量の差を確認する",
+      "owner": "施設の事務担当",
+      "due_hours": 24
+    },
+    {
+      "id": "R9",
+      "condition": "上のどれにも当てはまらない",
+      "when": [],
+      "outcome": "精算に回せる",
+      "owner": "精算担当",
+      "due_hours": 72
+    }
+  ],
+  "web_iq": null,
+  "work_iq_note": null
+}

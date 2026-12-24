@@ -4,19 +4,13 @@ Azure がなくても、プラグインを読み込んだエージェント（Gi
 苦情データ・規程・決定表を使えるようにする。本番では同じツール名・引数のまま、
 Fabric IQ / Foundry IQ を背後に持つリモート MCP サーバーに置き換える。
 
-環境変数 CLAIM_DATA_DIR: data/ ディレクトリ（open_cases.jsonl, claims.csv, products.csv, docs/*.md）
-Web IQ の API キー: 環境変数 WEBIQ_API_KEY、または ${PLUGIN_DATA}/webiq-api-key（PLUGIN_DATA がなければ ~/.retail-claim-assistant/）。
-  iq-access-admin の webiq.py set-key で置く。どちらもなければ公的安全情報の検索は configured:false を返す。
-  キーはパッケージ（mcp.json）に書かない。
+環境変数 CLAIM_DATA_DIR: data/ ディレクトリ（open_cases.jsonl, claims.csv, docs/*.md）
 """
 import csv
 import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -60,17 +54,7 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"category": {"type": "string"}, "classification": {"type": "string", "enum": ["A", "B", "C"]},
                                                        "keyword": {"type": "string"}, "top": {"type": "integer"}}},
      "annotations": READ_ONLY},
-    {"name": "search_public_safety_info",
-     "description": "案件の商品について、公的機関（消費者庁・NITE・厚労省など）が公開しているリコール・事故・注意喚起の情報を Microsoft Web IQ で探す。"
-                    "検索語は商品マスタの一般名だけから作り、苦情本文やお客様の情報は社外に送らない。結果は参考情報で、分類・決裁には使わない。",
-     "inputSchema": {"type": "object", "properties": {"case_id": {"type": "string"}}, "required": ["case_id"]},
-     "annotations": {**READ_ONLY, "openWorldHint": True}},
 ]
-
-WEBIQ_ENDPOINT = os.environ.get("WEBIQ_ENDPOINT") or "https://api.microsoft.ai/v3/search/web"
-# 公的機関だけに絞る。Web IQ の includeSites（送信側）と結果の後段フィルタ（受信側）の両方で使う。
-PUBLIC_SAFETY_SITES = ["caa.go.jp", "nite.go.jp", "mhlw.go.jp", "pmda.go.jp", "meti.go.jp", "maff.go.jp", "kokusen.go.jp"]
-SAFETY_TERMS = "リコール 回収 事故 注意喚起"
 
 
 def _open_cases():
@@ -93,66 +77,6 @@ def _sections():
         chunks.append("\n".join(buf))
         for c in chunks:
             yield path.stem, c.strip()
-
-
-def _products():
-    with open(DATA / "products.csv", encoding="utf-8") as f:
-        return {r["product_id"]: r for r in csv.DictReader(f)}
-
-
-def generic_product_name(name):
-    """店舗固有の表記（PB・大容量・特売品）と容量・入数（6枚切、2L など）を外した一般名。"""
-    return " ".join(t for t in re.sub(r"（[^）]*）", " ", name).split() if not re.search(r"\d", t))
-
-
-def public_safety_query(case):
-    """案件から Web IQ に送る検索語を作る。商品マスタにある商品名とカテゴリだけを使う。"""
-    master = _products()
-    product = master.get(case.get("product_id") or "")
-    if not product:
-        product = next((p for p in master.values() if p["product_name"] == case.get("product_name")), None)
-    if not product:
-        return None
-    return f"{generic_product_name(product['product_name'])} {SAFETY_TERMS}"
-
-
-def _allowed(url):
-    host = (urllib.parse.urlsplit(url).hostname or "").lower()
-    return any(host == d or host.endswith("." + d) for d in PUBLIC_SAFETY_SITES)
-
-
-def _webiq_key():
-    if os.environ.get("WEBIQ_API_KEY"):
-        return os.environ["WEBIQ_API_KEY"].strip()
-    path = Path(os.environ.get("PLUGIN_DATA") or Path.home() / ".retail-claim-assistant") / "webiq-api-key"
-    return (path.read_text(encoding="utf-8").strip() or None) if path.is_file() else None
-
-
-def search_public_safety_info(case_id):
-    case = call("get_case", {"case_id": case_id})
-    query = public_safety_query(case)
-    base = {"case_id": case_id, "advisory_only": True,
-            "note": "公的機関の公開情報（参考）。分類・返金決裁・エスカレーション先は決定表だけで決める。"}
-    if query is None:
-        return {**base, "configured": True, "query": None, "results": [], "reason": "商品マスタで商品を特定できないため検索しない"}
-    key = _webiq_key()
-    if not key:
-        return {**base, "configured": False, "query": query, "results": [],
-                "reason": "Web IQ の API キーが未設定（iq-access-admin の Web IQ 手順で設定する）"}
-    body = {"query": query, "maxResults": 10, "language": "ja", "region": "JP", "contentFormat": "passage",
-            "maxLength": 1500, "safeSearch": "strict", "includeSites": PUBLIC_SAFETY_SITES}
-    req = urllib.request.Request(WEBIQ_ENDPOINT, data=json.dumps(body, ensure_ascii=False).encode("utf-8"), method="POST",
-                                 headers={"x-apikey": key, "content-type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=20) as res:
-            data = json.loads(res.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise ValueError(f"Web IQ の呼び出しに失敗しました（HTTP {e.code}）。決定表による判定はそのまま続けてください。") from None
-    results = [{"title": r.get("title"), "url": r.get("url"), "crawled_at": r.get("crawledAt"),
-                "last_updated_at": r.get("lastUpdatedAt"), "excerpt": (r.get("content") or "")[:600]}
-               for r in data.get("webResults", []) if _allowed(r.get("url") or "")]
-    return {**base, "configured": True, "query": query, "sites": PUBLIC_SAFETY_SITES,
-            "results": results[:5], "trace_id": data.get("traceId")}
 
 
 def call(name, args):
@@ -183,8 +107,6 @@ def call(name, args):
                 and (not args.get("keyword") or args["keyword"] in c["description"])]
         keep = ("case_id", "category", "classification", "description", "resolution_note")
         return [{k: c[k] for k in keep} for c in hits[: int(args.get("top") or 3)]]
-    if name == "search_public_safety_info":
-        return search_public_safety_info(args["case_id"])
     raise ValueError(f"不明なツール: {name}")
 
 

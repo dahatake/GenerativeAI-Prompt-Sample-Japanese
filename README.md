@@ -3,6 +3,14 @@ GenerativeAI の Prompt のサンプルです。
 
 🌐 **インタラクティブ学習サイト（GitHub Pages）**: `docs/` 配下に 2D/3D で Copilot を遊んで学べるサイトがあります。Settings → Pages → Source を **GitHub Actions** にすると公開されます。
 
+## 目的別の入口
+
+| やりたいこと | 開く教材 |
+|---|---|
+| 共通の題材で、まずプロンプト（AIへの依頼文）の使い方を体験する | [Workshop](./Workshop/README.md)：基本編と経営層向け編の演習・サンプルデータ |
+| 自分の業務や活動を見直し、何を改善するか決める | [業務分析](./業務分析/README.md)：MyWorkHack の詳細版・音声読み上げ版と、実装への進み方 |
+| アプリや AI エージェントを作り、動作を確かめる | [アプリ開発](./Software%20Engineer/README.md#vibe-coding-チュートリアル業務課題から作り直して育てる)／[AI エージェント開発](./Software%20Engineer/Agent.md)：自分の業務分析の結果を使うか、架空の業種別シナリオから練習 |
+
 ## GitHub Pages の自動更新
 
 `main` ブランチへ変更を push（またはプルリクエストをマージ）すると、[公開ワークフロー](.github/workflows/pages.yml)が自動実行されます。Markdown だけでなく、サイトの JavaScript・CSS・生成ツールの変更も対象です。

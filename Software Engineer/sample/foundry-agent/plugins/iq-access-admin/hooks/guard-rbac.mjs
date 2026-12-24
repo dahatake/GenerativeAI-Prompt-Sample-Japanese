@@ -2,7 +2,6 @@
 // - 強すぎるロール（Owner など）の付与、サブスクリプション全体への付与
 // - 削除（リソース・ロール割り当て）… 人が自分で実行する
 // - テナント全体への管理者同意 … テナント管理者の承認が必要
-// - Web IQ の API キーの読み書き・表示 … 本人がターミナルで set-key する
 // - 決められたリソースグループ（既定 rg-claim-agent*）以外の操作
 import { readInput, reply } from "./lib.mjs";
 
@@ -13,7 +12,6 @@ const RULES = [
   [/\/providers\/Microsoft\.Management\/managementGroups\//i, "管理グループへのロール付与はできません。"],
   [/\b(az\s+\S+(\s+\S+)?\s+delete|Remove-Az\w+|azd\s+down)\b/i, "削除操作は AI からは実行しません。チュートリアルの「後片付け」の手順で、ご自身のターミナルから実行してください。"],
   [/\badmin-consent\b|\boauth2PermissionGrant/i, "テナント全体への管理者同意は、テナント管理者が Entra 管理センターで行います。依頼文を作成するので、管理者に渡してください。"],
-  [/webiq-api-key|WEBIQ_API_KEY|\bx-apikey\b/i, "Web IQ の API キーは AI が読み書き・表示しません。キーの保存は「python scripts/webiq.py set-key」をご自身のターミナルで実行してください（確認は check）。"],
 ];
 
 const input = await readInput();

@@ -1,0 +1,295 @@
+{
+  "card": "P",
+  "plugin_name": "handover-check",
+  "industry": "医療、福祉",
+  "title": "勤務の交代時に、未対応の項目を確実に引き継ぐ",
+  "question": "この記録は、次の勤務の担当者が対応する必要があるか。",
+  "users": [
+    "介護職員",
+    "看護職員"
+  ],
+  "out_of_scope": [
+    "診断",
+    "ケア内容や投薬の判断",
+    "緊急通報の代わり"
+  ],
+  "today": "2026-04-01",
+  "case": {
+    "store": "care_records",
+    "label": "介護記録",
+    "id": "record_id"
+  },
+  "stores": {
+    "care_records": {
+      "file": "care_records.csv",
+      "label": "介護記録",
+      "kind": "構造化",
+      "system_of_record": "介護記録システム",
+      "sensitivity": "要配慮個人情報（仮名化済み）",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "record_id"
+      ],
+      "columns": {
+        "record_id": "記録番号",
+        "resident_ref": "利用者ID",
+        "recorded_at": "記録日時",
+        "category": "分類",
+        "state": "状態（対応済み／未対応／要観察）",
+        "check_by": "確認の期限",
+        "staff_code": "記録者コード",
+        "status": "状態（受付／完了）",
+        "result": "完了した案件で担当者が確定した結論（受付中は空欄）"
+      }
+    },
+    "residents": {
+      "file": "residents.csv",
+      "label": "利用者の台帳（仮名化）",
+      "kind": "構造化",
+      "system_of_record": "介護記録システム",
+      "sensitivity": "要配慮個人情報（仮名化済み）",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "resident_id"
+      ],
+      "columns": {
+        "resident_id": "利用者ID",
+        "unit": "ユニット",
+        "stay": "状況（入居中／入院中／外泊中）"
+      }
+    },
+    "follow_ups": {
+      "file": "follow_ups.csv",
+      "label": "対応の記録",
+      "kind": "構造化",
+      "system_of_record": "介護記録システム",
+      "sensitivity": "要配慮個人情報（仮名化済み）",
+      "production_iq": "Fabric IQ",
+      "key": [
+        "record_id"
+      ],
+      "columns": {
+        "record_id": "記録番号",
+        "done_at": "対応日時",
+        "staff_code": "対応者コード"
+      }
+    },
+    "messages": {
+      "file": "messages.jsonl",
+      "label": "申し送りメモ",
+      "kind": "非構造化",
+      "system_of_record": "メール・チャット・現場メモ",
+      "sensitivity": "社内（本文に個人情報が入りうる）",
+      "production_iq": "Work IQ",
+      "key": [
+        "message_id"
+      ],
+      "columns": {
+        "message_id": "メッセージ番号",
+        "case_id": "対象の案件",
+        "channel": "経路",
+        "sent_at": "送信日時",
+        "from_role": "送信者の役割",
+        "body": "本文"
+      }
+    },
+    "rules_doc": {
+      "file": "rules.md",
+      "label": "確認ルール（規程）",
+      "kind": "非構造化",
+      "system_of_record": "SharePoint の規程サイト",
+      "sensitivity": "社内",
+      "production_iq": "Foundry IQ",
+      "key": [
+        "rule_id"
+      ],
+      "columns": {}
+    }
+  },
+  "facts": [
+    {
+      "name": "resident_found",
+      "label": "利用者が台帳にある",
+      "op": "found",
+      "store": "residents",
+      "match": {
+        "resident_id": "resident_ref"
+      }
+    },
+    {
+      "name": "stay",
+      "label": "利用者の状況",
+      "op": "value",
+      "a": "residents.stay"
+    },
+    {
+      "name": "state",
+      "label": "記録の状態",
+      "op": "value",
+      "a": "state"
+    },
+    {
+      "name": "followed_up",
+      "label": "対応の記録がある",
+      "op": "found",
+      "store": "follow_ups",
+      "match": {
+        "record_id": "record_id"
+      }
+    },
+    {
+      "name": "hours_overdue",
+      "label": "確認の期限を過ぎた時間",
+      "op": "hours",
+      "a": "check_by",
+      "b": "@now"
+    }
+  ],
+  "text_facts": [
+    {
+      "name": "condition_change",
+      "question": "本文は、利用者の体調がいつもと違うと述べているか。",
+      "true": "発熱・食欲低下・ふらつき・反応の鈍さなど、普段との違いがある",
+      "false": "いつもどおり、回復した、または設備や物品の話"
+    },
+    {
+      "name": "family_request",
+      "question": "本文は、家族から連絡や対応を求められ、まだ応じていないと述べているか。",
+      "true": "家族への折り返し・説明・持ち物などの依頼が残っている",
+      "false": "家族への連絡は済んだ、または家族の話題だけ"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "condition": "利用者が台帳にない",
+      "when": [
+        [
+          "resident_found",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "利用者を特定する",
+      "owner": "記録した職員",
+      "due_hours": 1
+    },
+    {
+      "id": "R2",
+      "condition": "体調がいつもと違うという記述がある",
+      "when": [
+        [
+          "condition_change",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "看護職員に口頭でも伝える",
+      "owner": "看護職員",
+      "due_hours": 1
+    },
+    {
+      "id": "R3",
+      "condition": "入院中・外泊中の利用者",
+      "when": [
+        [
+          "stay",
+          "in",
+          [
+            "入院中",
+            "外泊中"
+          ]
+        ]
+      ],
+      "outcome": "戻る予定とあわせて引き継ぐ",
+      "owner": "介護職員",
+      "due_hours": 8
+    },
+    {
+      "id": "R4",
+      "condition": "未対応で、確認の期限を過ぎている",
+      "when": [
+        [
+          "state",
+          "==",
+          "未対応"
+        ],
+        [
+          "followed_up",
+          "==",
+          false
+        ],
+        [
+          "hours_overdue",
+          ">",
+          0
+        ]
+      ],
+      "outcome": "期限切れの未対応：最初に対応する",
+      "owner": "介護職員",
+      "due_hours": 1
+    },
+    {
+      "id": "R5",
+      "condition": "未対応で、対応の記録がない",
+      "when": [
+        [
+          "state",
+          "==",
+          "未対応"
+        ],
+        [
+          "followed_up",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "次の勤務で対応する",
+      "owner": "介護職員",
+      "due_hours": 8
+    },
+    {
+      "id": "R6",
+      "condition": "家族からの依頼が残っているという記述がある",
+      "when": [
+        [
+          "family_request",
+          "==",
+          true
+        ]
+      ],
+      "outcome": "家族への対応を引き継ぐ",
+      "owner": "介護職員",
+      "due_hours": 8
+    },
+    {
+      "id": "R7",
+      "condition": "要観察で、対応の記録がない",
+      "when": [
+        [
+          "state",
+          "==",
+          "要観察"
+        ],
+        [
+          "followed_up",
+          "==",
+          false
+        ]
+      ],
+      "outcome": "観察を続ける",
+      "owner": "介護職員",
+      "due_hours": 8
+    },
+    {
+      "id": "R9",
+      "condition": "上のどれにも当てはまらない",
+      "when": [],
+      "outcome": "対応済み：引き継ぎは不要",
+      "owner": "介護職員",
+      "due_hours": 24
+    }
+  ],
+  "web_iq": null,
+  "work_iq_note": null
+}
