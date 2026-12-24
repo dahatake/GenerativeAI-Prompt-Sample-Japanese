@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from scenarios import INJECTIONS, MAKERS, TEXT_RULES, TEXTS, TODAY, ts  # noqa: E402
+from scenarios import INJECTIONS, MAKERS, TEXT_RULES, TEXTS, TODAY, true_facts, ts  # noqa: E402
 
 CASES, GOLDEN = 1000, 40
 OPENINGS = ["お疲れさまです。", "ご連絡です。", "確認をお願いします。", "", "取り急ぎお知らせします。", "メモを残します。"]
@@ -87,7 +87,7 @@ def generate(letter):
     for i, rule in enumerate(plan):
         case_id = f"{letter}-{i + 1:04d}"
         row = {spec["case"]["id"]: case_id, **make_case(rng, rule, i + 1, stores)}
-        truth = {name: text_rules.get(rule) == name for name in texts}
+        truth = {name: name in true_facts(letter, rule) for name in texts}
         is_open = i in open_set
         # 3. 文章：当てはまる文は対象の案件だけ。それ以外には、紛らわしいが当てはまらない文を入れる。
         if any(truth.values()) or is_open or rng.random() < .22:

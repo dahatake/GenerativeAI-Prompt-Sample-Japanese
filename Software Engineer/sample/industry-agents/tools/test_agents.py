@@ -14,9 +14,12 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "plugin" / "servers" / "records")]
+import generate_data  # noqa: E402
+import validate  # noqa: E402
 from build_plugin import build  # noqa: E402
 from engine import Card  # noqa: E402
 
@@ -180,6 +183,23 @@ class RulesTest(unittest.TestCase):
         card.spec["rules"].insert(0, {"id": "R1", "condition": "", "when": [["typo", "=>", 1]], "outcome": "", "owner": "", "due_hours": 1})
         card.spec["rules"].pop()
         self.assertEqual(len(card.lint()), 4)
+
+    def test_rules_can_share_outcome_and_combine_text_facts(self):
+        """自分のカードで、1つの規則が文章の事実を2つ使い、別の規則と同じ結論になっても、データを作って検査できる。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "cards" / "I"
+            folder.mkdir(parents=True)
+            spec = json.loads((ROOT / "cards" / "I" / "card.json").read_text(encoding="utf-8"))
+            rules = {r["id"]: r for r in spec["rules"]}
+            rules["R1"].update(when=[["quality_concern", "==", True], ["demand_spike", "==", True]], outcome=rules["R5"]["outcome"])
+            (folder / "card.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+            both = {"I": {"R1": ("quality_concern", "demand_spike"), "R5": "demand_spike"}}
+            with mock.patch.object(generate_data, "ROOT", Path(tmp)), mock.patch.object(validate, "ROOT", Path(tmp)), \
+                    mock.patch.dict(generate_data.TEXT_RULES, both), mock.patch("builtins.print"):
+                generate_data.generate("I")
+                self.assertEqual(validate.check("I")[0], [])
+                rows = [json.loads(x) for x in (Path(tmp) / "eval" / "I.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertTrue(all(all(g["text_facts"].values()) for g in rows if g["expected"]["rule_id"] == "R1"))
 
 
 def hook(plugin, name, payload):

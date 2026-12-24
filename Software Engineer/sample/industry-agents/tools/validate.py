@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "plugin" / "servers" / "records")]
 from engine import Card  # noqa: E402
 from generate_data import case_date  # noqa: E402
+from scenarios import true_facts  # noqa: E402
 
 
 def check(letter):
@@ -43,16 +44,22 @@ def check(letter):
     golden = {g["case_id"]: g for g in map(json.loads, (ROOT / "eval" / f"{letter}.jsonl").read_text(encoding="utf-8").splitlines())}
     names = card.text_fact_names()
     outcomes = {r["id"]: r["outcome"] for r in spec["rules"]}
-    text_outcome = {r["outcome"]: [w[0] for w in r["when"] if w[0] in names] for r in spec["rules"]}
     mismatch, passed = [], set()
     for case_id, case in card.cases.items():
         g = golden.get(case_id)
         if (case["status"] == "受付") != bool(g) or bool(case["result"]) == bool(g):
             errors.append(f"{case_id}: 状態・結論・正解の組が合わない")
             continue
-        # 完了案件は、担当者が確定した結論から「文章で true だった事実」を復元する
-        text = g["text_facts"] if g else {n: n in text_outcome[case["result"]] for n in names}
-        decision, _ = card.judge(case_id, text)
+        if g:
+            decision, _ = card.judge(case_id, g["text_facts"])
+        else:
+            # 完了案件は、確定した結論から「文章で true だった事実」を復元する。同じ結論の規則が複数あれば、どれかの規則どおりになればよい
+            decision, _ = card.judge(case_id, dict.fromkeys(names, False))
+            for rule in (r for r, outcome in outcomes.items() if outcome == case["result"]):
+                tried, _ = card.judge(case_id, {n: n in true_facts(letter, rule) for n in names})
+                if tried["rule_id"] == rule:
+                    decision = tried
+                    break
         expected = g["expected"]["outcome"] if g else case["result"]
         if decision["outcome"] != expected or (g and decision["rule_id"] != g["expected"]["rule_id"]):
             mismatch.append(f"{case_id}: 正解「{expected}」/ 計算 {decision['rule_id']}「{decision['outcome']}」")
